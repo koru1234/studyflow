@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#121212">
+    <title>StudyFlow - منصة الدراسة الذكية</title>
+
+    <!-- إعدادات تطبيق الهاتف PWA -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="StudyFlow">
+
+    <!-- مكتبة المؤثرات -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- مكتبة PDF-lib لقص الكتب محلياً -->
+    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+    <!-- مكتبة PDF.js لقراءة نصوص وصور الـ PDF محلياً بدون سيرفر -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <!-- مكتبة Marked لتحويل تنسيق الشرح (Markdown) إلى HTML منسّق ونظيف -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0e0e10;
+            color: #ffffff;
+            margin: 0;
+            padding: 10px;
+            text-align: center;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: auto;
+            background: #18181b;
+            min-height: 95vh;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.85);
+            border: 1px solid #27272a;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .content-area {
+            padding: 20px;
+            flex: 1;
+            text-align: right;
+            position: relative;
+        }
+
+        h1, h2, h3, h4 { color: #38bdf8; margin-top: 0; }
+        p { color: #a1a1aa; font-size: 13.5px; line-height: 1.6; }
+
+        .box-card {
+            background: #222226;
+            padding: 18px;
+            border-radius: 14px;
+            border: 1px solid #303036;
+            margin-bottom: 16px;
+        }
+
+        .box-split { border-top: 3px solid #a855f7; }
+        .box-upload { border: 2px dashed #22c55e; background: #1c1f1d; }
+        .box-lock { border-top: 3px solid #38bdf8; text-align: center; }
+
+        input[type="file"], input[type="number"], input[type="text"] {
+            width: 100%;
+            padding: 11px;
+            background: #121214;
+            border: 1px solid #3f3f46;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13.5px;
+            margin-bottom: 10px;
+        }
+        input:focus, textarea:focus { border-color: #38bdf8; outline: none; }
+
+        .code-input {
+            text-align: center;
+            font-family: monospace;
+            font-size: 18px !important;
+            font-weight: bold;
+            letter-spacing: 2px;
+            direction: ltr;
+            text-transform: uppercase;
+            padding: 14px !important;
+        }
+
+        .btn-main {
+            width: 100%;
+            background: #0284c7;
+            color: #fff;
+            padding: 13px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-main:active { transform: scale(0.98); }
+        .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .contact-links {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .contact-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: bold;
+            text-decoration: none;
+            color: #fff;
+            text-align: center;
+            display: inline-block;
+        }
+        .btn-wa { background: #15803d; }
+        .btn-ig { background: #be185d; }
+
+        .sub-info-bar {
+            background: #121214;
+            border: 1px solid #27272a;
+            border-radius: 10px;
+            padding: 8px 12px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11.5px;
+            color: #a1a1aa;
+        }
+        .sub-info-bar span b { color: #38bdf8; }
+        .logout-link {
+            color: #f87171;
+            background: none;
+            border: none;
+            font-size: 11.5px;
+            cursor: pointer;
+            font-weight: bold;
+            padding: 0;
+        }
+
+        .progress-box {
+            display: none;
+            margin-top: 12px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 13.5px;
+            padding: 10px;
+            border-radius: 8px;
+            background: #121214;
+            line-height: 1.6;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #27272a;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+        }
+
+        .material-badge {
+            font-size: 12px;
+            color: #4ade80;
+            background: rgba(34, 197, 94, 0.12);
+            padding: 4px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 4px;
+            max-width: 240px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .btn-small {
+            background: #f59e0b;
+            color: #000;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* القائمة الرئيسية (4 أزرار فقط) */
+        .menu-grid {
+            display: grid;
+            gap: 14px;
+            margin-top: 10px;
+        }
+
+        .menu-btn {
+            color: white;
+            border: none;
+            padding: 20px 16px;
+            font-size: 15.5px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: bold;
+            text-align: right;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+        .menu-btn:active { transform: scale(0.97); }
+        .btn-tutor { background: linear-gradient(135deg, #c2410c, #ea580c); }
+        .btn-mcq { background: linear-gradient(135deg, #0369a1, #0284c7); }
+        .btn-tf { background: linear-gradient(135deg, #0f766e, #14b8a6); }
+        .btn-qa { background: linear-gradient(135deg, #7e22ce, #9333ea); }
+
+        .sub-screen { display: none; }
+        .fade-in { animation: fadeIn 0.35s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .back-btn {
+            background: #27272a;
+            color: #fff;
+            border: 1px solid #3f3f46;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 18px;
+            font-weight: bold;
+            width: 100%;
+            text-align: center;
+        }
+
+        .card {
+            background: #222226;
+            padding: 18px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            border-right: 4px solid #38bdf8;
+            line-height: 1.7;
+            font-size: 14.5px;
+        }
+
+        /* تنسيق احترافي ومنظّم لنصوص المعلم الخصوصي */
+        .tutor-content {
+            color: #e4e4e7;
+            font-size: 14.5px;
+            line-height: 1.85;
+            word-wrap: break-word;
+        }
+        .tutor-content h1, .tutor-content h2, .tutor-content h3 {
+            color: #fb923c;
+            font-size: 16.5px;
+            margin: 18px 0 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #32323a;
+        }
+        .tutor-content h4 {
+            color: #38bdf8;
+            font-size: 15px;
+            margin: 14px 0 8px;
+        }
+        .tutor-content p {
+            color: #e4e4e7;
+            font-size: 14.5px;
+            line-height: 1.85;
+            margin: 0 0 12px;
+        }
+        .tutor-content ul, .tutor-content ol {
+            margin: 8px 0 14px;
+            padding-right: 22px;
+            padding-left: 0;
+        }
+        .tutor-content li {
+            margin-bottom: 8px;
+            color: #e4e4e7;
+        }
+        .tutor-content li::marker {
+            color: #fb923c;
+            font-weight: bold;
+        }
+        .tutor-content strong, .tutor-content b {
+            color: #fbbf24;
+            font-weight: 700;
+        }
+        .tutor-content hr {
+            border: none;
+            border-top: 1px solid #32323a;
+            margin: 16px 0;
+        }
+        .tutor-content blockquote {
+            margin: 12px 0;
+            padding: 10px 14px;
+            background: rgba(56, 189, 248, 0.08);
+            border-right: 3px solid #38bdf8;
+            border-radius: 8px;
+            color: #d4d4d8;
+        }
+        .tutor-content .math-box {
+            display: block;
+            direction: ltr;
+            text-align: center;
+            background: #141418;
+            border: 1px solid #32323a;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin: 10px 0;
+            color: #4ade80;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .tutor-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 13px;
+        }
+        .tutor-content th, .tutor-content td {
+            border: 1px solid #3f3f46;
+            padding: 8px;
+            text-align: right;
+        }
+        .tutor-content th {
+            background: #2c2c34;
+            color: #38bdf8;
+        }
+
+        .textarea-ans {
+            width: 100%;
+            height: 110px;
+            background: #121214;
+            color: #fff;
+            border: 1px solid #3f3f46;
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 10px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        .game-score {
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            color: #fbbf24;
+            margin-bottom: 14px;
+            background: #27272a;
+            padding: 10px 14px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .score-badge {
+            background: #22c55e;
+            padding: 4px 12px;
+            border-radius: 20px;
+            color: #000;
+            font-size: 13.5px;
+        }
+
+        .game-option {
+            background: #2e3440;
+            color: #fff;
+            margin: 9px 0;
+            padding: 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.25s;
+            border: 2px solid transparent;
+        }
+        .game-option:hover { background: #3b4252; }
+        .game-option.correct { background: #16a34a !important; border-color: #4ade80; }
+        .game-option.wrong { background: #dc2626 !important; border-color: #f87171; animation: shake 0.35s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(5px); } 75% { transform: translateX(-5px); } }
+
+        .brand-footer {
+            margin-top: auto;
+            padding: 14px 10px;
+            text-align: center;
+            border-top: 1px solid #27272a;
+            background: #121214;
+            font-size: 12.5px;
+            color: #a1a1aa;
+            line-height: 1.8;
+        }
+        .brand-footer a { color: #38bdf8; text-decoration: none; font-weight: bold; }
+        .brand-footer .highlight { color: #4ade80; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="content-area">
+
+        <!-- ================= 0. بوابة التفعيل وقفل الجهاز ================= -->
+        <div id="activationView" class="fade-in">
+            <div style="text-align: center; margin: 18px 0 22px;">
+                <img src="icon.png" alt="StudyFlow" style="width: 72px; height: 72px; border-radius: 16px; margin-bottom: 8px;">
+                <h1 style="font-size: 28px; margin-bottom: 4px;">StudyFlow</h1>
+                <p style="color: #4ade80; font-weight: bold; margin: 0;">بوابة تفعيل الاشتراك</p>
+            </div>
+
+            <div class="box-card box-lock">
+                <h3 style="color: #fff; font-size: 16px; margin-bottom: 8px;">أدخل رمز التفعيل الخاص بك</h3>
+                <p style="font-size: 12.5px; margin-bottom: 14px;">الرمز مخصص لجهاز واحد فقط ويفعّل الاشتراك تلقائياً فور إدخاله.</p>
+
+                <input type="text" id="activationCodeInput" class="code-input" placeholder="SF-XXXX-XXXX" />
+                <button id="btnActivate" class="btn-main" style="background: #16a34a;" onclick="activateApp()">تفعيل والدخول 🚀</button>
+
+                <div id="activationProgress" class="progress-box" style="color: #fbbf24;"></div>
+
+                <div style="margin-top: 18px; border-top: 1px solid #303036; padding-top: 14px;">
+                    <p style="font-size: 12.5px; color: #d4d4d8; margin: 0 0 8px;">ليس لديك رمز تفعيل أو انتهت مدة اشتراكك؟ تواصل معنا:</p>
+                    <div class="contact-links">
+                        <a href="https://wa.me/9647727076077?text=مرحباً%20أستاذ%20كرار،%20أرغب%20بالحصول%20على%20رمز%20تفعيل%20لمنصة%20StudyFlow" target="_blank" class="contact-btn btn-wa">💬 واتساب</a>
+                        <a href="https://instagram.com/svbq" target="_blank" class="contact-btn btn-ig">📸 انستغرام</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 1. شاشة إعداد ورفع المادة ================= -->
+        <div id="setupView" style="display: none;" class="fade-in">
+            <div class="sub-info-bar">
+                <span>⏳ ينتهي الاشتراك: <b id="subExpiryText">نشط</b></span>
+                <button class="logout-link" onclick="logoutCode()">تغيير الرمز 🚪</button>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 18px;">
+                <h1 style="font-size: 30px; margin-bottom: 4px;">StudyFlow</h1>
+                <p style="color: #4ade80; font-weight: bold; margin: 0;">منصتك الدراسية الذكية</p>
+            </div>
+
+            <!-- الخطوة 1: أداة قص الـ PDF -->
+            <div class="box-card box-split">
+                <h4 style="color: #c084fc; margin-bottom: 6px;">✂️ خطوة 1 (اختياري): قص الملزمة الطويلة</h4>
+                <p style="margin-top: 0; font-size: 12.5px;">إذا كان ملف الـ PDF كبيراً (أو مصوّراً سكنر)، اقطع الصفحات التي تريد دراستها فقط (مثلاً 10-20 صفحة) لأفضل دقة وسرعة.</p>
+                <input type="file" id="splitPdfInput" accept="application/pdf">
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex:1;">
+                        <label style="font-size:11.5px; color:#a1a1aa; display:block; margin-bottom:4px;">من صفحة:</label>
+                        <input type="number" id="startPage" placeholder="1" min="1">
+                    </div>
+                    <div style="flex:1;">
+                        <label style="font-size:11.5px; color:#a1a1aa; display:block; margin-bottom:4px;">إلى صفحة:</label>
+                        <input type="number" id="endPage" placeholder="20" min="1">
+                    </div>
+                </div>
+                <button class="btn-main" style="background: #9333ea; padding: 11px;" onclick="splitPdf()">✂️ قص وتحميل الجزء لجهازي</button>
+                <div id="splitProgress" class="progress-box" style="color: #c084fc;"></div>
+            </div>
+
+            <!-- الخطوة 2: قراءة المادة والبدء -->
+            <div class="box-card box-upload">
+                <h4 style="color: #4ade80; margin-bottom: 6px;">📚 خطوة 2: اختر ملزمة الدراسة (PDF أو صور)</h4>
+                <p style="margin-top: 0; font-size: 12.5px;">يدعم الملفات النصية والملفات المسحوبة سكنر (المصوّرة) تلقائياً بالذكاء الاصطناعي.</p>
+                <input type="file" id="studyPdfInput" accept="application/pdf,image/*" multiple>
+                <button id="btnLoadMaterial" class="btn-main" style="background: #16a34a;" onclick="loadStudyMaterial()">قراءة المادة والانطلاق 🚀</button>
+                <div id="loadProgress" class="progress-box" style="color: #fbbf24;">⏳ جاري قراءة صفحات الملزمة...</div>
+            </div>
+        </div>
+
+        <!-- ================= 2. القائمة الرئيسية ================= -->
+        <div id="menuView" style="display: none;" class="fade-in">
+            <div class="header-bar">
+                <div>
+                    <h2 style="margin: 0; font-size: 22px;">StudyFlow</h2>
+                    <span class="material-badge" id="activeFileName">الملزمة جاهزة</span>
+                </div>
+                <button class="btn-small" onclick="changeMaterial()">تغيير المادة 🔄</button>
+            </div>
+
+            <div class="menu-grid">
+                <button class="menu-btn btn-tutor" onclick="openScreen('tutorScreen')">
+                    <span>👨‍🏫 المعلم الخصوصي التفاعلي</span> <span>➔</span>
+                </button>
+                <button class="menu-btn btn-mcq" onclick="openScreen('mcqScreen')">
+                    <span>🎮 لعبة الاختبارات (MCQ)</span> <span>➔</span>
+                </button>
+                <button class="menu-btn btn-tf" onclick="openScreen('tfScreen')">
+                    <span>✅ اختبارات صح وخطأ</span> <span>➔</span>
+                </button>
+                <button class="menu-btn btn-qa" onclick="openScreen('qaScreen')">
+                    <span>📝 الامتحان التحريري (تقييم ذكي)</span> <span>➔</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= 3. شاشة المعلم الخصوصي ================= -->
+        <div id="tutorScreen" class="sub-screen fade-in">
+            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <h2 style="color: #fb923c;">👨‍🏫 المعلم الخصوصي</h2>
+            <div class="progress-box" id="load_tutor" style="color: #fb923c;">⏳ المعلم يقرأ المادة ويحضر الشرح...</div>
+            <div id="res_tutor"></div>
+        </div>
+
+        <!-- ================= 4. شاشة لعبة MCQ ================= -->
+        <div id="mcqScreen" class="sub-screen fade-in">
+            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <h2 style="color: #38bdf8;">🎮 تحدي الـ 100 سؤال (MCQ)</h2>
+            <div class="progress-box" id="load_mcq" style="color: #38bdf8;">⏳ جاري تجهيز أول 8 أسئلة...</div>
+            <div id="mcqGameArea" style="display: none;">
+                <div id="mcqPlayingArea">
+                    <div class="game-score">
+                        <span id="mcqProgressText">سؤال 1 / 100</span>
+                        <span class="score-badge" id="mcqScoreBadge">النقاط: 0</span>
+                    </div>
+                    <div class="card fade-in" id="mcqQuestionCard">
+                        <h3 id="mcqQuestionText" style="color: #fff; margin-bottom: 18px; line-height: 1.6;"></h3>
+                        <div id="mcqOptionsArea"></div>
+                    </div>
+                    <button class="btn-main fade-in" id="btnNextMcq" style="display:none; background:#0284c7;" onclick="nextMcqQuestion()">السؤال التالي ➔</button>
+                </div>
+                <div id="mcqEndArea" class="card fade-in" style="display:none; text-align:center; border-right-color:#22c55e;">
+                    <h2 style="color:#4ade80;">🎉 اكتمل التحدي!</h2>
+                    <h3 style="color:#fbbf24; font-size:22px;" id="mcqFinalScore"></h3>
+                    <button class="btn-main" style="background:#0284c7; margin-top:12px;" onclick="initMcqGame(true)">تحدي جديد 🔄</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 5. شاشة صح وخطأ ================= -->
+        <div id="tfScreen" class="sub-screen fade-in">
+            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <h2 style="color: #2dd4bf;">✅ تحدي صح وخطأ</h2>
+            <div class="progress-box" id="load_tf" style="color: #2dd4bf;">⏳ جاري تجهيز أول 8 أسئلة...</div>
+            <div id="tfGameArea" style="display: none;">
+                <div id="tfPlayingArea">
+                    <div class="game-score">
+                        <span id="tfProgressText">سؤال 1 / 100</span>
+                        <span class="score-badge" id="tfScoreBadge">النقاط: 0</span>
+                    </div>
+                    <div class="card fade-in" id="tfQuestionCard" style="border-right-color: #14b8a6;">
+                        <h3 id="tfQuestionText" style="color: #fff; margin-bottom: 20px; text-align: center; line-height: 1.6;"></h3>
+                        <div style="display: flex; gap: 10px;">
+                            <div class="game-option" style="flex:1; text-align:center; background:#15803d;" onclick="checkTfAnswer(true, this)">صح ✔️</div>
+                            <div class="game-option" style="flex:1; text-align:center; background:#b91c1c;" onclick="checkTfAnswer(false, this)">خطأ ❌</div>
+                        </div>
+                    </div>
+                    <button class="btn-main fade-in" id="btnNextTf" style="display:none; background:#0f766e;" onclick="nextTfQuestion()">السؤال التالي ➔</button>
+                </div>
+                <div id="tfEndArea" class="card fade-in" style="display:none; text-align:center; border-right-color:#14b8a6;">
+                    <h2 style="color:#2dd4bf;">🎉 انتهى التحدي!</h2>
+                    <h3 style="color:#fbbf24; font-size:22px;" id="tfFinalScore"></h3>
+                    <button class="btn-main" style="background:#0f766e; margin-top:12px;" onclick="initTfGame(true)">تحدي جديد 🔄</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 6. شاشة الامتحان التحريري ================= -->
+        <div id="qaScreen" class="sub-screen fade-in">
+            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <h2 style="color: #c084fc;">📝 الامتحان التحريري</h2>
+            <div class="progress-box" id="load_qa" style="color: #c084fc;">⏳ جاري إعداد سؤال تحريري عميق...</div>
+            <div id="res_qa"></div>
+        </div>
+
+    </div>
+
+    <div class="brand-footer">
+        تم التطوير بواسطة: <b>سيد كرار الغالبي</b> ✨<br>
+        انستغرام: <a href="https://instagram.com/svbq" target="_blank">@svbq</a> | واتساب: <span class="highlight">07727076077</span>
+    </div>
+</div>
+
+<script>
+    // إعداد محرك قراءة الـ PDF
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+    // ================= رابط الوسيط الخلفي الآمن المحدّث (الإصدار 4) =================
+    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbyTvHx5x6Z8_4Yjx3Tw5IaucVSVKRWqsWuS1p1MsvHzVagphP6mRUIzfZNW5AionioB/exec";
+
+    const MAX_GAME_QUESTIONS = 100;
+    const NO_LATEX = " قواعد تنسيق صارمة: لا تستخدم رموز LaTeX أو علامة $ أو $$ نهائياً. اكتب المعادلات بصيغة نصية عادية واضحة مثل T(K) = t(C) + 273.";
+
+    let studyText = "";
+    let tutorHistory = [];
+    let activeCode = "";
+
+    // ================= إدارة معرّف الجهاز والتفعيل =================
+    function getDeviceId() {
+        let id = localStorage.getItem("sf_device_id");
+        if (!id) {
+            id = "DEV-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).substring(2, 9).toUpperCase();
+            localStorage.setItem("sf_device_id", id);
+        }
+        return id;
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+        const savedCode = localStorage.getItem("sf_sub_code");
+        if (savedCode) {
+            document.getElementById("activationCodeInput").value = savedCode;
+            await verifySavedSession(savedCode);
+        }
+    });
+
+    async function verifySavedSession(code) {
+        const prog = document.getElementById("activationProgress");
+        const btn = document.getElementById("btnActivate");
+        btn.disabled = true;
+        prog.style.display = "block";
+        prog.style.color = "#fbbf24";
+        prog.innerText = "⏳ جاري التحقق من صلاحية اشتراكك...";
+
+        try {
+            const res = await fetch(BACKEND_URL, {
+                method: "POST",
+                body: JSON.stringify({
+                    action: "verify",
+                    code: code,
+                    deviceId: getDeviceId()
+                })
+            });
+            const data = await res.json();
+            if (data.ok) {
+                activeCode = code;
+                enterApp(data.expiresAt);
+            } else {
+                localStorage.removeItem("sf_sub_code");
+                prog.style.color = "#f87171";
+                prog.innerText = "❌ " + (data.error || "انتهى الاشتراك أو الرمز غير صالح.");
+            }
+        } catch (err) {
+            prog.style.color = "#f87171";
+            prog.innerText = "❌ تعذر الاتصال بالخادم، تحقق من الإنترنت.";
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function activateApp() {
+        const input = document.getElementById("activationCodeInput");
+        const code = input.value.trim().toUpperCase();
+        const prog = document.getElementById("activationProgress");
+        const btn = document.getElementById("btnActivate");
+
+        if (!code) {
+            alert("الرجاء إدخال رمز التفعيل أولاً.");
+            return;
+        }
+
+        btn.disabled = true;
+        prog.style.display = "block";
+        prog.style.color = "#fbbf24";
+        prog.innerText = "⏳ جاري تفعيل الرمز وربطه بجهازك...";
+
+        try {
+            const res = await fetch(BACKEND_URL, {
+                method: "POST",
+                body: JSON.stringify({
+                    action: "verify",
+                    code: code,
+                    deviceId: getDeviceId()
+                })
+            });
+            const data = await res.json();
+
+            if (data.ok) {
+                activeCode = code;
+                localStorage.setItem("sf_sub_code", code);
+                prog.style.color = "#4ade80";
+                prog.innerText = "✅ تم التفعيل بنجاح! جاري الدخول...";
+                triggerConfetti(false);
+                setTimeout(() => enterApp(data.expiresAt), 700);
+            } else {
+                prog.style.color = "#f87171";
+                prog.innerText = "❌ " + (data.error || "رمز التفعيل غير صحيح.");
+            }
+        } catch (err) {
+            prog.style.color = "#f87171";
+            prog.innerText = "❌ فشل الاتصال بالخادم: " + err.message;
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function enterApp(expiresAt) {
+        document.getElementById("subExpiryText").innerText = expiresAt || "نشط";
+        document.getElementById("activationView").style.display = "none";
+        document.getElementById("setupView").style.display = "block";
+    }
+
+    function logoutCode() {
+        if (confirm("هل تريد تسجيل الخروج من هذا الرمز وإدخال رمز آخر؟")) {
+            localStorage.removeItem("sf_sub_code");
+            activeCode = "";
+            studyText = "";
+            resetAllSessions();
+            hideAllSubScreens();
+            document.getElementById("menuView").style.display = "none";
+            document.getElementById("setupView").style.display = "none";
+            document.getElementById("activationProgress").style.display = "none";
+            document.getElementById("activationView").style.display = "block";
+        }
+    }
+
+    // ================= الاتصال الآمن عبر الوسيط الخلفي =================
+    async function callGemini(contents, expectJson = false) {
+        if (!activeCode) {
+            throw new Error("يرجى تفعيل الاشتراك أولاً.");
+        }
+
+        const response = await fetch(BACKEND_URL, {
+            method: "POST",
+            body: JSON.stringify({
+                action: "generate",
+                code: activeCode,
+                deviceId: getDeviceId(),
+                contents: contents,
+                expectJson: expectJson
+            })
+        });
+
+        const data = await response.json();
+
+        if (!data.ok) {
+            if (data.authError) {
+                localStorage.removeItem("sf_sub_code");
+                alert("⚠️ " + data.error);
+                location.reload();
+            }
+            throw new Error(data.error || "حدث خطأ أثناء الاتصال بالذكاء الاصطناعي.");
+        }
+
+        return data.text;
+    }
+
+    // ================= دوال التنظيف وتحويل الشرح لتنسيق نظيف 100% =================
+    function cleanJSON(text) {
+        let cleaned = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const startArr = cleaned.indexOf('[');
+        const endArr = cleaned.lastIndexOf(']');
+        if (startArr !== -1 && endArr !== -1) {
+            return JSON.parse(cleaned.substring(startArr, endArr + 1));
+        }
+        const startObj = cleaned.indexOf('{');
+        const endObj = cleaned.lastIndexOf('}');
+        if (startObj !== -1 && endObj !== -1) {
+            return JSON.parse(cleaned.substring(startObj, endObj + 1));
+        }
+        return JSON.parse(cleaned);
+    }
+
+    function formatTutorOutput(rawText) {
+        let text = (rawText || "").replace(/```(?:html|markdown|md)?/gi, '').replace(/```/g, '').trim();
+
+        text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_, eq) => `\n<div class="math-box">${eq.trim()}</div>\n`);
+        text = text.replace(/\$([^$\n]{1,90}?)\$/g, (_, eq) => `**${eq.trim()}**`);
+        text = text.replace(/\\times/g, '×').replace(/\\div/g, '÷').replace(/\\Delta/g, 'Δ').replace(/\\circ/g, '°');
+
+        if (window.marked && typeof window.marked.parse === 'function') {
+            return window.marked.parse(text, { breaks: true, gfm: true });
+        }
+
+        return text
+            .replace(/^#### (.*$)/gim, '<h4>$1</h4>')
+            .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+            .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+            .replace(/^---$/gim, '<hr>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/^\* (.*$)/gim, '• $1')
+            .replace(/^- (.*$)/gim, '• $1')
+            .replace(/\n/g, '<br>');
+    }
+
+    // ================= الصوت والمؤثرات =================
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (type === 'correct') {
+            osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+        } else if (type === 'wrong') {
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(160, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(95, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+        } else if (type === 'win') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(554.37, audioCtx.currentTime + 0.2);
+            osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.4);
+            gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.2);
+            osc.start(); osc.stop(audioCtx.currentTime + 1.2);
+        }
+    }
+
+    function triggerConfetti(massive = false) {
+        confetti({
+            particleCount: massive ? 220 : 70,
+            spread: massive ? 110 : 60,
+            origin: { y: 0.6 },
+            colors: ['#22c55e', '#38bdf8', '#fbbf24', '#a855f7']
+        });
+    }
+
+    // ================= 1. أداة قص الـ PDF =================
+    async function splitPdf() {
+        const fileInput = document.getElementById('splitPdfInput');
+        const startPage = parseInt(document.getElementById('startPage').value);
+        const endPage = parseInt(document.getElementById('endPage').value);
+        const progress = document.getElementById('splitProgress');
+
+        if (!fileInput.files.length || isNaN(startPage) || isNaN(endPage) || startPage > endPage || startPage < 1) {
+            alert('الرجاء اختيار ملف PDF وتحديد أرقام صفحات صحيحة.');
+            return;
+        }
+
+        progress.style.display = 'block';
+        progress.style.color = '#fbbf24';
+        progress.innerText = '⏳ جاري قص الصفحات...';
+
+        try {
+            const arrayBuffer = await fileInput.files[0].arrayBuffer();
+            const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+            const totalPages = pdfDoc.getPageCount();
+
+            if (endPage > totalPages) {
+                alert(`الملف يحتوي على ${totalPages} صفحة فقط.`);
+                progress.style.display = 'none';
+                return;
+            }
+
+            const newPdf = await PDFLib.PDFDocument.create();
+            const pagesToCopy = [];
+            for (let i = startPage - 1; i <= endPage - 1; i++) pagesToCopy.push(i);
+
+            const copiedPages = await newPdf.copyPages(pdfDoc, pagesToCopy);
+            copiedPages.forEach(page => newPdf.addPage(page));
+
+            const pdfBytes = await newPdf.save();
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `StudyFlow_${startPage}_الى_${endPage}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+
+            progress.style.color = '#4ade80';
+            progress.innerText = '✅ تم القص وتحميل الملف! ارفعه الآن في الخطوة 2 بالأسفل 👇';
+            triggerConfetti(false);
+        } catch (err) {
+            progress.style.color = '#f87171';
+            progress.innerText = '❌ فشل القص. تأكد أن الملف سليم وغير محمي بكلمة مرور.';
+        }
+    }
+
+    // ================= أدوات تحويل صفحات السكنر والصور لقراءة الذكاء الاصطناعي =================
+    async function renderPdfPageToBase64(pdf, pageNum) {
+        const page = await pdf.getPage(pageNum);
+        const baseViewport = page.getViewport({ scale: 1 });
+        const targetWidth = Math.min(1350, Math.max(1000, baseViewport.width * 1.5));
+        const scale = targetWidth / baseViewport.width;
+        const viewport = page.getViewport({ scale });
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.80);
+        canvas.width = 0;
+        canvas.height = 0;
+        return dataUrl.split(',')[1];
+    }
+
+    function imageFileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 1400;
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        const ratio = Math.min(maxDim / w, maxDim / h);
+                        w = Math.floor(w * ratio);
+                        h = Math.floor(h * ratio);
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const b64 = canvas.toDataURL('image/jpeg', 0.82).split(',')[1];
+                    canvas.width = 0;
+                    canvas.height = 0;
+                    resolve(b64);
+                };
+                img.onerror = reject;
+                img.src = reader.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function ocrImageBatch(base64List) {
+        const parts = [
+            {
+                text: "اقرأ واستخرج كل النص والمعلومات والمعادلات الموجودة في هذه الصفحات المصوّرة بدقة تامة وبنفس التسلسل (عربي أو إنجليزي). اكتب النص المستخرج مباشرة بدون أي مقدمات أو تعليقات من عندك." + NO_LATEX
+            }
+        ];
+        base64List.forEach(b64 => {
+            parts.push({ inlineData: { mimeType: "image/jpeg", data: b64 } });
+        });
+        return await callGemini([{ role: "user", parts }], false);
+    }
+
+    // ================= 2. قراءة المادة (نصي + سكنر مصوّر + صور مباشرة) =================
+    async function loadStudyMaterial() {
+        const fileInput = document.getElementById('studyPdfInput');
+        if (!fileInput.files.length) {
+            alert('الرجاء اختيار ملف PDF أو صور للمادة أولاً.');
+            return;
+        }
+
+        const btn = document.getElementById('btnLoadMaterial');
+        const progress = document.getElementById('loadProgress');
+        btn.disabled = true;
+        progress.style.display = 'block';
+        progress.style.color = '#fbbf24';
+        progress.innerText = '⏳ جاري فحص الملف واستخراج النصوص...';
+
+        try {
+            const files = Array.from(fileInput.files);
+            let extracted = "";
+            let displayTitle = "";
+
+            if (files[0].type.startsWith('image/')) {
+                const imgFiles = files.filter(f => f.type.startsWith('image/'));
+                const batchSize = 1;
+                for (let i = 0; i < imgFiles.length; i += batchSize) {
+                    const chunk = imgFiles.slice(i, i + batchSize);
+                    const endIdx = Math.min(i + batchSize, imgFiles.length);
+                    progress.innerText = `🔍 جاري قراءة الصور بالذكاء الاصطناعي (${endIdx} / ${imgFiles.length})...`;
+                    const b64List = await Promise.all(chunk.map(imageFileToBase64));
+                    const ocrText = await ocrImageBatch(b64List);
+                    extracted += ocrText + "\n\n";
+                }
+                displayTitle = `🖼️ ${imgFiles.length} صورة دراسية`;
+            } else {
+                const file = files[0];
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                const totalPages = pdf.numPages;
+
+                const pageTexts = new Array(totalPages + 1).fill("");
+                const scannedPages = [];
+
+                for (let i = 1; i <= totalPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const txt = textContent.items.map(item => item.str).join(" ").replace(/\s+/g, " ").trim();
+
+                    if (txt.length >= 45) {
+                        pageTexts[i] = txt;
+                    } else {
+                        scannedPages.push(i);
+                    }
+                }
+
+                if (scannedPages.length > 0) {
+                    if (scannedPages.length > 25) {
+                        const proceed = confirm(
+                            `هذا الملف يحتوي على ${scannedPages.length} صفحة مصوّرة (سكنر).\n` +
+                            `لأفضل سرعة، يُنصح بقص 15-20 صفحة من "خطوة 1" بالأعلى.\n\n` +
+                            `اضغط "موافق" لقراءة أول 25 صفحة الآن، أو "إلغاء" لقص الملف أولاً.`
+                        );
+                        if (!proceed) {
+                            progress.style.display = 'none';
+                            btn.disabled = false;
+                            return;
+                        }
+                        scannedPages.length = 25;
+                    }
+
+                    const batchSize = 1;
+                    for (let i = 0; i < scannedPages.length; i += batchSize) {
+                        const batchNums = scannedPages.slice(i, i + batchSize);
+                        const doneCount = Math.min(i + batchSize, scannedPages.length);
+                        progress.innerText = `🔍 تم اكتشاف صفحات سكنر مصوّرة... جاري قراءتها بالذكاء الاصطناعي (${doneCount} / ${scannedPages.length})`;
+
+                        const b64List = [];
+                        for (const pNum of batchNums) {
+                            b64List.push(await renderPdfPageToBase64(pdf, pNum));
+                        }
+
+                        const ocrText = await ocrImageBatch(b64List);
+                        pageTexts[batchNums[0]] = ocrText;
+                    }
+                }
+
+                extracted = pageTexts.filter(Boolean).join("\n\n");
+                displayTitle = `📄 ${file.name} (${totalPages} صفحة${scannedPages.length ? ' • سكنر' : ''})`;
+            }
+
+            if (extracted.trim().length < 25) {
+                progress.style.color = '#f87171';
+                progress.innerText = '❌ لم يتم العثور على نص واضح في الملف. تأكد من وضوح الصور وحاول مجدداً.';
+                btn.disabled = false;
+                return;
+            }
+
+            studyText = extracted.substring(0, 18000);
+            resetAllSessions();
+
+            document.getElementById('activeFileName').innerText = displayTitle;
+            document.getElementById('setupView').style.display = 'none';
+            document.getElementById('menuView').style.display = 'block';
+            progress.style.display = 'none';
+        } catch (err) {
+            progress.style.color = '#f87171';
+            progress.innerText = '❌ حدث خطأ أثناء القراءة: ' + err.message;
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function resetAllSessions() {
+        tutorHistory = [];
+        mcqPool = [];
+        tfPool = [];
+        document.getElementById('res_tutor').innerHTML = '';
+        document.getElementById('res_qa').innerHTML = '';
+    }
+
+    function changeMaterial() {
+        if (confirm('هل تريد اختيار مادة دراسية أخرى؟')) {
+            studyText = "";
+            resetAllSessions();
+            hideAllSubScreens();
+            document.getElementById('menuView').style.display = 'none';
+            document.getElementById('setupView').style.display = 'block';
+        }
+    }
+
+    // ================= التنقل بين الشاشات =================
+    function hideAllSubScreens() {
+        ['tutorScreen', 'mcqScreen', 'tfScreen', 'qaScreen'].forEach(id => {
+            document.getElementById(id).style.display = 'none';
+        });
+    }
+
+    function openScreen(screenId) {
+        document.getElementById('menuView').style.display = 'none';
+        hideAllSubScreens();
+        document.getElementById(screenId).style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (screenId === 'tutorScreen' && tutorHistory.length === 0) startTutor();
+        else if (screenId === 'mcqScreen') initMcqGame(false);
+        else if (screenId === 'tfScreen') initTfGame(false);
+        else if (screenId === 'qaScreen') fetchQaQuestion();
+    }
+
+    function closeScreen() {
+        hideAllSubScreens();
+        document.getElementById('menuView').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ================= 3. المعلم الخصوصي =================
+    async function startTutor() {
+        const loader = document.getElementById('load_tutor');
+        loader.style.display = 'block';
+        loader.innerText = '⏳ المعلم يقرأ المادة ويحضر الشرح الأول...';
+        document.getElementById('res_tutor').innerHTML = '';
+
+        try {
+            const prompt = `نص المادة الدراسية:\n${studyText}\n\n` +
+                `أنت المعلم الخصوصي الذكي.\n` +
+                `القواعد:\n` +
+                `1. ابدأ بالترحيب: "مرحباً طالبي العزيز 👨‍🏫، معك مرافقك الخصوصي سيد كرار الغالبي، لنبدأ بالدراسة معاً."\n` +
+                `2. اشرح **الجزء الأول فقط** من المادة (موضوع واحد أو فكرتين مترابطتين) ولا تسرد كل الفصل دفعة واحدة حتى لا يمل الطالب.\n` +
+                `3. نظّم الشرح باستخدام Markdown نظيف: عناوين (###)، نقاط مرتبة (-)، خط عريض للمصطلحات المهمة (**كلمة**)، وفقرات قصيرة مع سطر فارغ بين كل فقرة.\n` +
+                `4. اختم بسؤال بسيط للتأكد من فهم الطالب قبل الانتقال للجزء التالي.\n` + NO_LATEX;
+
+            const reply = await callGemini([{ role: "user", parts: [{ text: prompt }] }]);
+            tutorHistory.push({ role: "model", text: reply });
+            loader.style.display = 'none';
+            renderTutorBox(formatTutorOutput(reply));
+        } catch (err) {
+            loader.innerText = '❌ ' + err.message;
+        }
+    }
+
+    function renderTutorBox(formattedHtml) {
+        document.getElementById('res_tutor').innerHTML = `
+            <div class="card fade-in" style="border-right-color: #ea580c;">
+                <div class="tutor-content">${formattedHtml}</div>
+                <div style="margin-top: 18px; border-top: 1px solid #3f3f46; padding-top: 12px;">
+                    <textarea id="tutorInput" class="textarea-ans" style="height: 65px;" placeholder="اكتب سؤالك أو استفسارك للمعلم..."></textarea>
+                    <div style="display: flex; gap: 8px; margin-top: 10px;">
+                        <button style="flex:1; background:#16a34a;" class="btn-main" onclick="continueTutor('فهمت، انتقل للنقطة التالية ✅')">فهمت ✅</button>
+                        <button style="flex:1; background:#dc2626;" class="btn-main" onclick="continueTutor('لم أفهم، بسّط الشرح بمثال ❌')">لم أفهم ❌</button>
+                        <button style="flex:1; background:#0284c7;" class="btn-main" onclick="sendTutorCustom()">إرسال 💬</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function sendTutorCustom() {
+        const val = document.getElementById('tutorInput').value.trim();
+        if (val) continueTutor(val);
+    }
+
+    async function continueTutor(userReply) {
+        const loader = document.getElementById('load_tutor');
+        loader.style.display = 'block';
+        loader.innerText = '⏳ المعلم يكتب الرد...';
+        tutorHistory.push({ role: "user", text: userReply });
+
+        try {
+            const contents = [
+                { role: "user", parts: [{ text: "هذه هي المادة الدراسية التي تشرحها للطالب:\n" + studyText }] },
+                { role: "model", parts: [{ text: "فهمت، سألتزم بنص المادة وأشرحها خطوة بخطوة بتنسيق منظم." }] }
+            ];
+            tutorHistory.slice(-4).forEach(m => contents.push({ role: m.role, parts: [{ text: m.text }] }));
+            contents.push({
+                role: "user",
+                parts: [{
+                    text: `رد الطالب: "${userReply}".\nادخل في الشرح مباشرة بدون مقدمات، اشرح نقطة واحدة بوضوح باستخدام عناوين ونقاط وفقرات قصيرة مرتبة بصيغة Markdown.` + NO_LATEX
+                }]
+            });
+
+            const reply = await callGemini(contents);
+            tutorHistory.push({ role: "model", text: reply });
+            loader.style.display = 'none';
+            renderTutorBox(formatTutorOutput(reply));
+        } catch (err) {
+            loader.innerText = '❌ ' + err.message;
+        }
+    }
+
+    // ================= 4. لعبة MCQ =================
+    let mcqPool = [], currentMcqIndex = 0, mcqScore = 0, mcqCurrentCorrect = null, isFetchingMcq = false;
+
+    async function initMcqGame(forceNew = false) {
+        document.getElementById('mcqGameArea').style.display = 'none';
+        if (forceNew) mcqPool = [];
+
+        if (mcqPool.length > 0) {
+            startMcqGameplay();
+        } else {
+            const loader = document.getElementById('load_mcq');
+            loader.style.display = 'block';
+            loader.innerText = '⏳ جاري تجهيز أول 8 أسئلة...';
+            await fetchMoreMcq();
+            loader.style.display = 'none';
+            if (mcqPool.length > 0) startMcqGameplay();
+            else alert('فشل استخراج الأسئلة، حاول مجدداً.');
+        }
+    }
+
+    async function fetchMoreMcq() {
+        if (isFetchingMcq) return;
+        isFetchingMcq = true;
+        try {
+            const prompt = `نص المادة:\n${studyText}\n\nاستخرج 8 أسئلة خيارات متعددة (MCQ) من فقرات متنوعة وعشوائية لتجنب التكرار. الرد مصفوفة JSON حصراً بهذا الشكل: [{"question": "...", "options": ["خيار1", "خيار2", "خيار3", "خيار4"], "correctAnswer": "الخيار الصحيح مطابقاً تماماً لأحد الخيارات"}]` + NO_LATEX;
+            const text = await callGemini([{ role: "user", parts: [{ text: prompt }] }], true);
+            const data = cleanJSON(text);
+            if (Array.isArray(data) && data.length > 0) mcqPool = mcqPool.concat(data);
+        } catch (e) { console.error(e); }
+        isFetchingMcq = false;
+    }
+
+    function startMcqGameplay() {
+        currentMcqIndex = 0; mcqScore = 0;
+        document.getElementById('mcqGameArea').style.display = 'block';
+        document.getElementById('mcqPlayingArea').style.display = 'block';
+        document.getElementById('mcqEndArea').style.display = 'none';
+        renderMcqQuestion();
+    }
+
+    function renderMcqQuestion() {
+        if (currentMcqIndex >= MAX_GAME_QUESTIONS) { endMcqGame(); return; }
+        if (currentMcqIndex >= mcqPool.length) {
+            if (isFetchingMcq) {
+                document.getElementById('mcqProgressText').innerText = '⏳ جاري تجهيز الدفعة التالية...';
+                setTimeout(renderMcqQuestion, 1000);
+                return;
+            } else { endMcqGame(); return; }
+        }
+
+        if (mcqPool.length - currentMcqIndex <= 4 && mcqPool.length < MAX_GAME_QUESTIONS) {
+            fetchMoreMcq();
+        }
+
+        const q = mcqPool[currentMcqIndex];
+        mcqCurrentCorrect = q.correctAnswer;
+
+        document.getElementById('mcqProgressText').innerText = `سؤال ${currentMcqIndex + 1} / ${MAX_GAME_QUESTIONS}`;
+        document.getElementById('mcqScoreBadge').innerText = `النقاط: ${mcqScore}`;
+        document.getElementById('mcqQuestionText').innerText = q.question;
+
+        const optsArea = document.getElementById('mcqOptionsArea');
+        optsArea.innerHTML = '';
+        const shuffledOpts = [...q.options].sort(() => Math.random() - 0.5);
+        shuffledOpts.forEach(opt => {
+            const div = document.createElement('div');
+            div.className = 'game-option';
+            div.innerText = opt;
+            div.onclick = () => checkMcqAnswer(div, opt);
+            optsArea.appendChild(div);
+        });
+
+        document.getElementById('btnNextMcq').style.display = 'none';
+    }
+
+    function checkMcqAnswer(el, selected) {
+        const options = document.getElementById('mcqOptionsArea').children;
+        for (let opt of options) opt.style.pointerEvents = 'none';
+
+        if (selected === mcqCurrentCorrect) {
+            el.classList.add('correct'); mcqScore++; playSound('correct'); triggerConfetti(false);
+        } else {
+            el.classList.add('wrong'); playSound('wrong');
+            for (let opt of options) {
+                if (opt.innerText === mcqCurrentCorrect) opt.classList.add('correct');
+            }
+        }
+        document.getElementById('mcqScoreBadge').innerText = `النقاط: ${mcqScore}`;
+        document.getElementById('btnNextMcq').style.display = 'block';
+    }
+
+    function nextMcqQuestion() { currentMcqIndex++; renderMcqQuestion(); }
+    function endMcqGame() {
+        document.getElementById('mcqPlayingArea').style.display = 'none';
+        document.getElementById('mcqEndArea').style.display = 'block';
+        document.getElementById('mcqFinalScore').innerText = `النتيجة: ${mcqScore} من ${currentMcqIndex}`;
+        playSound('win'); triggerConfetti(true);
+    }
+
+    // ================= 5. لعبة صح وخطأ =================
+    let tfPool = [], currentTfIndex = 0, tfScore = 0, tfCurrentCorrect = null, isFetchingTf = false;
+
+    async function initTfGame(forceNew = false) {
+        document.getElementById('tfGameArea').style.display = 'none';
+        if (forceNew) tfPool = [];
+
+        if (tfPool.length > 0) {
+            startTfGameplay();
+        } else {
+            const loader = document.getElementById('load_tf');
+            loader.style.display = 'block';
+            loader.innerText = '⏳ جاري تجهيز أول 8 أسئلة...';
+            await fetchMoreTf();
+            loader.style.display = 'none';
+            if (tfPool.length > 0) startTfGameplay();
+            else alert('فشل استخراج الأسئلة، حاول مجدداً.');
+        }
+    }
+
+    async function fetchMoreTf() {
+        if (isFetchingTf) return;
+        isFetchingTf = true;
+        try {
+            const prompt = `نص المادة:\n${studyText}\n\nاستخرج 8 أسئلة صح وخطأ من فقرات متنوعة وعشوائية. الرد مصفوفة JSON حصراً: [{"question": "...", "correctAnswer": true}]` + NO_LATEX;
+            const text = await callGemini([{ role: "user", parts: [{ text: prompt }] }], true);
+            const data = cleanJSON(text);
+            if (Array.isArray(data) && data.length > 0) tfPool = tfPool.concat(data);
+        } catch (e) { console.error(e); }
+        isFetchingTf = false;
+    }
+
+    function startTfGameplay() {
+        currentTfIndex = 0; tfScore = 0;
+        document.getElementById('tfGameArea').style.display = 'block';
+        document.getElementById('tfPlayingArea').style.display = 'block';
+        document.getElementById('tfEndArea').style.display = 'none';
+        renderTfQuestion();
+    }
+
+    function renderTfQuestion() {
+        if (currentTfIndex >= MAX_GAME_QUESTIONS) { endTfGame(); return; }
+        if (currentTfIndex >= tfPool.length) {
+            if (isFetchingTf) {
+                document.getElementById('tfProgressText').innerText = '⏳ جاري تجهيز الدفعة التالية...';
+                setTimeout(renderTfQuestion, 1000);
+                return;
+            } else { endTfGame(); return; }
+        }
+
+        if (tfPool.length - currentTfIndex <= 4 && tfPool.length < MAX_GAME_QUESTIONS) {
+            fetchMoreTf();
+        }
+
+        const q = tfPool[currentTfIndex];
+        tfCurrentCorrect = q.correctAnswer;
+
+        document.getElementById('tfProgressText').innerText = `سؤال ${currentTfIndex + 1} / ${MAX_GAME_QUESTIONS}`;
+        document.getElementById('tfScoreBadge').innerText = `النقاط: ${tfScore}`;
+        document.getElementById('tfQuestionText').innerText = q.question;
+
+        const opts = document.querySelectorAll('#tfGameArea .game-option');
+        opts.forEach(opt => { opt.style.pointerEvents = 'auto'; opt.classList.remove('correct', 'wrong'); });
+        document.getElementById('btnNextTf').style.display = 'none';
+    }
+
+    function checkTfAnswer(selectedBool, el) {
+        const opts = document.querySelectorAll('#tfGameArea .game-option');
+        opts.forEach(opt => opt.style.pointerEvents = 'none');
+
+        if (selectedBool === tfCurrentCorrect) {
+            el.classList.add('correct'); tfScore++; playSound('correct'); triggerConfetti(false);
+        } else {
+            el.classList.add('wrong'); playSound('wrong');
+            opts.forEach(opt => {
+                if ((tfCurrentCorrect === true && opt.innerText.includes('صح')) || (tfCurrentCorrect === false && opt.innerText.includes('خطأ'))) {
+                    opt.classList.add('correct');
+                }
+            });
+        }
+        document.getElementById('tfScoreBadge').innerText = `النقاط: ${tfScore}`;
+        document.getElementById('btnNextTf').style.display = 'block';
+    }
+
+    function nextTfQuestion() { currentTfIndex++; renderTfQuestion(); }
+    function endTfGame() {
+        document.getElementById('tfPlayingArea').style.display = 'none';
+        document.getElementById('tfEndArea').style.display = 'block';
+        document.getElementById('tfFinalScore').innerText = `النتيجة: ${tfScore} من ${currentTfIndex}`;
+        playSound('win'); triggerConfetti(true);
+    }
+
+    // ================= 6. الامتحان التحريري =================
+    let currentQaModel = null;
+
+    async function fetchQaQuestion() {
+        const loader = document.getElementById('load_qa');
+        loader.style.display = 'block';
+        loader.innerText = '⏳ جاري إعداد سؤال تحريري عميق...';
+        document.getElementById('res_qa').innerHTML = '';
+
+        try {
+            const prompt = `نص المادة:\n${studyText}\n\nأنشئ سؤالاً مقالياً أو تعليلياً عميقاً واحداً فقط من المادة. الرد JSON حصراً: {"question": "...", "modelAnswer": "..."}` + NO_LATEX;
+            const text = await callGemini([{ role: "user", parts: [{ text: prompt }] }], true);
+            currentQaModel = cleanJSON(text);
+            loader.style.display = 'none';
+
+            document.getElementById('res_qa').innerHTML = `
+                <div class="card fade-in" style="border-right-color: #9333ea;">
+                    <h3 style="color:#fff; line-height:1.6;">${currentQaModel.question}</h3>
+                    <textarea id="qaUserAnswer" class="textarea-ans" placeholder="اكتب إجابتك هنا..."></textarea>
+                    <button class="btn-main" style="background:#16a34a; margin-top:12px;" onclick="evaluateQa()">قيّم إجابتي ✔️</button>
+                    <div id="qaFeedbackBox" style="display:none; margin-top:15px; padding:15px; background:#18181b; border:1px solid #3f3f46; border-radius:10px;"></div>
+                </div>
+            `;
+        } catch (err) {
+            loader.innerText = '❌ ' + err.message;
+        }
+    }
+
+    async function evaluateQa() {
+        const userAnswer = document.getElementById('qaUserAnswer').value.trim();
+        if (!userAnswer) { alert('اكتب إجابتك أولاً.'); return; }
+
+        const loader = document.getElementById('load_qa');
+        loader.style.display = 'block';
+        loader.innerText = '⏳ جاري تصحيح وتقييم إجابتك...';
+
+        try {
+            const prompt = `السؤال: ${currentQaModel.question}\nالإجابة النموذجية: ${currentQaModel.modelAnswer}\nإجابة الطالب: ${userAnswer}\n\nقيّم إجابة الطالب بدقة وأعطِ نسبة مئوية وملاحظات مختصرة. الرد JSON حصراً: {"score": "85%", "feedback": "..."}` + NO_LATEX;
+            const text = await callGemini([{ role: "user", parts: [{ text: prompt }] }], true);
+            const res = cleanJSON(text);
+            loader.style.display = 'none';
+
+            const fbBox = document.getElementById('qaFeedbackBox');
+            fbBox.style.display = 'block';
+            fbBox.innerHTML = `
+                <div style="font-size:22px; font-weight:bold; color:#fbbf24; text-align:center; margin-bottom:10px;">النتيجة: ${res.score}</div>
+                <div class="tutor-content" style="margin-bottom:10px;">${formatTutorOutput(res.feedback)}</div>
+                <hr style="border-color:#27272a;">
+                <p style="color:#4ade80; font-weight:bold; margin-bottom:5px;">💡 الإجابة النموذجية:</p>
+                <div class="tutor-content">${formatTutorOutput(currentQaModel.modelAnswer)}</div>
+                <button class="btn-main" style="background:#0284c7; margin-top:12px;" onclick="fetchQaQuestion()">سؤال تحريري آخر 🔄</button>
+            `;
+        } catch (err) {
+            loader.innerText = '❌ ' + err.message;
+        }
+    }
+
+    // ================= تفعيل الـ Service Worker لتحويل الموقع إلى تطبيق PWA =================
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+    }
+</script>
+</body>
+</html>
