@@ -700,7 +700,7 @@
 
     function logoutCode() {
         if (confirm("هل تريد تسجيل الخروج من هذا الرمز وإدخال رمز آخر؟")) {
-            stopTutorSpeech();
+            stopTutorSpeech(true);
             localStorage.removeItem("sf_sub_code");
             activeCode = "";
             studyText = "";
@@ -782,15 +782,19 @@
             .replace(/\n/g, '<br>');
     }
 
-    // ================= ميزة القراءة الصوتية الاختيارية للمعلم الخصوصي =================
+    // ================= ميزة القراءة الصوتية التلقائية للمعلم الخصوصي =================
     let tutorSpeechRate = 1.0;
     let isSpeakingTutor = false;
+    let autoSpeakTutor = false;
 
-    function stopTutorSpeech() {
+    function stopTutorSpeech(disableAuto = true) {
         if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
         }
         isSpeakingTutor = false;
+        if (disableAuto) {
+            autoSpeakTutor = false;
+        }
         const btn = document.getElementById('btnSpeakTutor');
         if (btn) {
             btn.innerText = '🔊 استمع للشرح';
@@ -806,14 +810,25 @@
         }
 
         if (isSpeakingTutor) {
-            stopTutorSpeech();
+            stopTutorSpeech(true);
             return;
         }
 
+        autoSpeakTutor = true;
+        playTutorCurrentText();
+    }
+
+    function playTutorCurrentText() {
+        if (!('speechSynthesis' in window)) return;
         const contentEl = document.querySelector('#res_tutor .tutor-content');
         if (!contentEl) return;
 
-        const cleanText = contentEl.innerText.replace(/[#*_`>]/g, ' ').trim();
+        const cleanText = contentEl.innerText
+            .replace(/[#*_`>]/g, ' ')
+            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+
         if (!cleanText) return;
 
         window.speechSynthesis.cancel();
@@ -822,8 +837,12 @@
         utterance.rate = tutorSpeechRate;
 
         const voices = window.speechSynthesis.getVoices();
-        const arVoice = voices.find(v => v.lang.startsWith('ar'));
-        if (arVoice) utterance.voice = arVoice;
+        const arVoices = voices.filter(v => v.lang.startsWith('ar'));
+        const bestVoice =
+            arVoices.find(v => /Natural|Neural|Google|Hamed|Zariyah|Maged|Tarik/i.test(v.name)) ||
+            arVoices[0];
+
+        if (bestVoice) utterance.voice = bestVoice;
 
         utterance.onstart = () => {
             isSpeakingTutor = true;
@@ -835,8 +854,8 @@
             }
         };
 
-        utterance.onend = () => stopTutorSpeech();
-        utterance.onerror = () => stopTutorSpeech();
+        utterance.onend = () => stopTutorSpeech(false);
+        utterance.onerror = () => stopTutorSpeech(false);
 
         window.speechSynthesis.speak(utterance);
     }
@@ -848,8 +867,8 @@
         const btn = document.getElementById('btnSpeedTutor');
         if (btn) btn.innerText = tutorSpeechRate + 'x';
         if (isSpeakingTutor) {
-            stopTutorSpeech();
-            toggleTutorSpeech();
+            stopTutorSpeech(false);
+            playTutorCurrentText();
         }
     }
 
@@ -1125,7 +1144,7 @@
     }
 
     function resetAllSessions() {
-        stopTutorSpeech();
+        stopTutorSpeech(true);
         tutorHistory = [];
         mcqPool = [];
         tfPool = [];
@@ -1145,7 +1164,7 @@
 
     // ================= التنقل بين الشاشات =================
     function hideAllSubScreens() {
-        stopTutorSpeech();
+        stopTutorSpeech(true);
         ['tutorScreen', 'mcqScreen', 'tfScreen', 'qaScreen'].forEach(id => {
             document.getElementById(id).style.display = 'none';
         });
@@ -1164,7 +1183,7 @@
     }
 
     function closeScreen() {
-        stopTutorSpeech();
+        stopTutorSpeech(true);
         hideAllSubScreens();
         document.getElementById('menuView').style.display = 'block';
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1172,7 +1191,7 @@
 
     // ================= 3. المعلم الخصوصي =================
     async function startTutor() {
-        stopTutorSpeech();
+        stopTutorSpeech(false);
         const loader = document.getElementById('load_tutor');
         loader.style.display = 'block';
         loader.innerText = '⏳ المعلم يقرأ المادة ويحضر الشرح الأول...';
@@ -1182,10 +1201,11 @@
             const prompt = `نص المادة الدراسية:\n${studyText}\n\n` +
                 `أنت المعلم الخصوصي الذكي.\n` +
                 `القواعد:\n` +
-                `1. ابدأ بالترحيب: "مرحباً طالبي العزيز 👨‍🏫، معك مرافقك الخصوصي سيد كرار الغالبي، لنبدأ بالدراسة معاً."\n` +
+                `1. ابدأ بالترحيب: "مرحباً طالبي العزيز، معك مرافقك الخصوصي سيد كرار الغالبي، لنبدأ بالدراسة معاً."\n` +
                 `2. اشرح **الجزء الأول فقط** من المادة (موضوع واحد أو فكرتين مترابطتين) ولا تسرد كل الفصل دفعة واحدة حتى لا يمل الطالب.\n` +
                 `3. نظّم الشرح باستخدام Markdown نظيف: عناوين (###)، نقاط مرتبة (-)، خط عريض للمصطلحات المهمة (**كلمة**)، وفقرات قصيرة مع سطر فارغ بين كل فقرة.\n` +
-                `4. اختم بسؤال بسيط للتأكد من فهم الطالب قبل الانتقال للجزء التالي.\n` + NO_LATEX;
+                `4. استخدم لغة عربية فصحى واضحة وسلسة.\n` +
+                `5. اختم بسؤال بسيط للتأكد من فهم الطالب قبل الانتقال للجزء التالي.\n` + NO_LATEX;
 
             const reply = await callGemini([{ role: "user", parts: [{ text: prompt }] }]);
             tutorHistory.push({ role: "model", text: reply });
@@ -1197,7 +1217,7 @@
     }
 
     function renderTutorBox(formattedHtml) {
-        stopTutorSpeech();
+        stopTutorSpeech(false);
         document.getElementById('res_tutor').innerHTML = `
             <div class="card fade-in" style="border-right-color: #ea580c;">
                 <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
@@ -1220,6 +1240,10 @@
             </div>
         `;
         window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (autoSpeakTutor) {
+            setTimeout(() => playTutorCurrentText(), 250);
+        }
     }
 
     function sendTutorCustom() {
@@ -1228,7 +1252,7 @@
     }
 
     async function continueTutor(userReply) {
-        stopTutorSpeech();
+        stopTutorSpeech(false);
         const loader = document.getElementById('load_tutor');
         loader.style.display = 'block';
         loader.innerText = '⏳ المعلم يكتب الرد...';
@@ -1243,7 +1267,7 @@
             contents.push({
                 role: "user",
                 parts: [{
-                    text: `رد الطالب: "${userReply}".\nادخل في الشرح مباشرة بدون مقدمات، اشرح نقطة واحدة بوضوح باستخدام عناوين ونقاط وفقرات قصيرة مرتبة بصيغة Markdown.` + NO_LATEX
+                    text: `رد الطالب: "${userReply}".\nادخل في الشرح مباشرة بدون مقدمات، اشرح نقطة واحدة بوضوح باستخدام عناوين ونقاط وفقرات قصيرة مرتبة بصيغة Markdown ولغة عربية فصحى واضحة وسلسة.` + NO_LATEX
                 }]
             });
 
