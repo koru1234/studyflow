@@ -1,4 +1,4 @@
-const CACHE_NAME = "studyflow-v1";
+const CACHE_NAME = "studyflow-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -25,7 +25,6 @@ self.addEventListener("activate", (e) => {
 });
 
 self.addEventListener("fetch", (e) => {
-  // لا نخزن طلبات Google Apps Script أو الذكاء الاصطناعي
   if (e.request.method !== "GET" || e.request.url.includes("script.google.com")) {
     return;
   }
