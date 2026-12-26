@@ -197,17 +197,17 @@
             font-weight: bold;
         }
 
-        /* القائمة الرئيسية (4 أزرار فقط) */
+        /* القائمة الرئيسية (6 ميزات رئيسية) */
         .menu-grid {
             display: grid;
-            gap: 14px;
+            gap: 12px;
             margin-top: 10px;
         }
 
         .menu-btn {
             color: white;
             border: none;
-            padding: 20px 16px;
+            padding: 18px 16px;
             font-size: 15.5px;
             border-radius: 14px;
             cursor: pointer;
@@ -221,9 +221,11 @@
         }
         .menu-btn:active { transform: scale(0.97); }
         .btn-tutor { background: linear-gradient(135deg, #c2410c, #ea580c); }
+        .btn-podcast { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
         .btn-mcq { background: linear-gradient(135deg, #0369a1, #0284c7); }
         .btn-tf { background: linear-gradient(135deg, #0f766e, #14b8a6); }
         .btn-qa { background: linear-gradient(135deg, #7e22ce, #9333ea); }
+        .btn-ask { background: linear-gradient(135deg, #be185d, #ec4899); }
 
         .sub-screen { display: none; }
         .fade-in { animation: fadeIn 0.35s ease; }
@@ -253,7 +255,7 @@
             font-size: 14.5px;
         }
 
-        /* تنسيق احترافي ومنظّم لنصوص المعلم الخصوصي */
+        /* تنسيق احترافي ومنظّم لنصوص المعلم والبودكاست واسألني */
         .tutor-content {
             color: #e4e4e7;
             font-size: 14.5px;
@@ -350,6 +352,67 @@
             font-family: inherit;
             font-size: 14px;
             resize: vertical;
+        }
+
+        /* شريط حالة البودكاست الدراسي */
+        .podcast-status {
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.2), rgba(124, 58, 237, 0.2));
+            border: 1px solid #7c3aed;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            margin-bottom: 14px;
+            color: #c4b5fd;
+            font-size: 13.5px;
+            font-weight: bold;
+        }
+
+        /* مربع رفع الصورة الصغير في ميزة اسألني */
+        .ask-upload-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            background: #121214;
+            border: 1px dashed #ec4899;
+            padding: 10px 12px;
+            border-radius: 10px;
+        }
+        .ask-upload-btn {
+            background: #27272a;
+            color: #f472b6;
+            border: 1px solid #ec4899;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .ask-preview-wrap {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            overflow: hidden;
+        }
+        .ask-preview-img {
+            width: 42px;
+            height: 42px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #ec4899;
+        }
+        .ask-remove-img {
+            background: #dc2626;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 11px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-right: auto;
         }
 
         .game-score {
@@ -477,7 +540,7 @@
             </div>
         </div>
 
-        <!-- ================= 2. القائمة الرئيسية ================= -->
+        <!-- ================= 2. القائمة الرئيسية (6 ميزات - اسألني في الآخر) ================= -->
         <div id="menuView" style="display: none;" class="fade-in">
             <div class="header-bar">
                 <div>
@@ -491,6 +554,9 @@
                 <button class="menu-btn btn-tutor" onclick="openScreen('tutorScreen')">
                     <span>👨‍🏫 المعلم الخصوصي التفاعلي</span> <span>➔</span>
                 </button>
+                <button class="menu-btn btn-podcast" onclick="openScreen('podcastScreen')">
+                    <span>🎧 البودكاست الدراسي</span> <span>➔</span>
+                </button>
                 <button class="menu-btn btn-mcq" onclick="openScreen('mcqScreen')">
                     <span>🎮 لعبة الاختبارات (MCQ)</span> <span>➔</span>
                 </button>
@@ -499,6 +565,9 @@
                 </button>
                 <button class="menu-btn btn-qa" onclick="openScreen('qaScreen')">
                     <span>📝 الامتحان التحريري (تقييم ذكي)</span> <span>➔</span>
+                </button>
+                <button class="menu-btn btn-ask" onclick="openScreen('askScreen')">
+                    <span>🙋‍♂️ اسألني (سؤال أو صورة)</span> <span>➔</span>
                 </button>
             </div>
         </div>
@@ -511,7 +580,30 @@
             <div id="res_tutor"></div>
         </div>
 
-        <!-- ================= 4. شاشة لعبة MCQ ================= -->
+        <!-- ================= 4. شاشة البودكاست الدراسي ================= -->
+        <div id="podcastScreen" class="sub-screen fade-in">
+            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <h2 style="color: #a78bfa;">🎧 البودكاست الدراسي</h2>
+            <p style="margin-top:-6px; margin-bottom:12px;">شرح صوتي مستمر لجميع المواضيع بالترتيب مع مثال لكل موضوع، مثالي للاستماع أثناء التمرين أو المشي أو العمل.</p>
+
+            <div class="podcast-status" id="podcastStatusBox">
+                الحالة: جاهز للتشغيل
+            </div>
+
+            <div style="display:flex; gap:8px; margin-bottom:14px;">
+                <button id="btnTogglePodcast" class="btn-main" style="flex:1; background:linear-gradient(135deg, #4f46e5, #7c3aed);" onclick="togglePodcast()">
+                    ▶️ بدء البودكاست
+                </button>
+                <button id="btnPodcastSpeed" onclick="cycleSpeechSpeed()" style="background:#27272a; color:#fbbf24; border:1px solid #3f3f46; padding:0 16px; border-radius:10px; font-weight:bold; cursor:pointer; font-size:14px;">
+                    1x
+                </button>
+            </div>
+
+            <div class="progress-box" id="load_podcast" style="color: #a78bfa;">⏳ جاري تجهيز الحلقة الأولى...</div>
+            <div id="res_podcast"></div>
+        </div>
+
+        <!-- ================= 5. شاشة لعبة MCQ ================= -->
         <div id="mcqScreen" class="sub-screen fade-in">
             <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #38bdf8;">🎮 تحدي الـ 100 سؤال (MCQ)</h2>
@@ -536,7 +628,7 @@
             </div>
         </div>
 
-        <!-- ================= 5. شاشة صح وخطأ ================= -->
+        <!-- ================= 6. شاشة صح وخطأ ================= -->
         <div id="tfScreen" class="sub-screen fade-in">
             <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #2dd4bf;">✅ تحدي صح وخطأ</h2>
@@ -564,12 +656,40 @@
             </div>
         </div>
 
-        <!-- ================= 6. شاشة الامتحان التحريري ================= -->
+        <!-- ================= 7. شاشة الامتحان التحريري ================= -->
         <div id="qaScreen" class="sub-screen fade-in">
             <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #c084fc;">📝 الامتحان التحريري</h2>
             <div class="progress-box" id="load_qa" style="color: #c084fc;">⏳ جاري إعداد سؤال تحريري عميق...</div>
             <div id="res_qa"></div>
+        </div>
+
+        <!-- ================= 8. شاشة اسألني (سؤال نصي أو صورة) ================= -->
+        <div id="askScreen" class="sub-screen fade-in">
+            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <h2 style="color: #f472b6;">🙋‍♂️ اسألني</h2>
+            <p style="margin-top:-6px; margin-bottom:12px;">اكتب أي سؤال أو ارفع صورة لمسألة أو فقرة، وسأجيبك تفصيلياً مع مثال واضح.</p>
+
+            <div class="card fade-in" style="border-right-color: #ec4899;">
+                <textarea id="askQuestionInput" class="textarea-ans" style="height: 95px; margin-top:0;" placeholder="اكتب سؤالك هنا (أو ارفع صورة السؤال بالأسفل)..."></textarea>
+
+                <div class="ask-upload-bar">
+                    <input type="file" id="askImageInput" accept="image/*" style="display:none;" onchange="handleAskImageSelected(this)">
+                    <button type="button" class="ask-upload-btn" onclick="document.getElementById('askImageInput').click()">📷 رفع صورة</button>
+
+                    <div id="askPreviewWrap" class="ask-preview-wrap">
+                        <img id="askPreviewImg" class="ask-preview-img" src="" alt="preview">
+                        <span id="askPreviewName" style="font-size:11.5px; color:#d4d4d8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">صورة مرفقة</span>
+                        <button type="button" class="ask-remove-img" onclick="clearAskImage()">حذف</button>
+                    </div>
+                    <span id="askNoImgHint" style="font-size:11.5px; color:#71717a;">اختياري: صورة مسألة أو سؤال</span>
+                </div>
+
+                <button id="btnAskSubmit" class="btn-main" style="background:linear-gradient(135deg, #be185d, #ec4899); margin-top:12px;" onclick="submitAskQuestion()">أجبني تفصيلياً مع مثال ✨</button>
+            </div>
+
+            <div class="progress-box" id="load_ask" style="color: #f472b6;">⏳ جاري تحليل سؤالك وإعداد الإجابة التفصيلية...</div>
+            <div id="res_ask"></div>
         </div>
 
     </div>
@@ -592,6 +712,7 @@
 
     let studyText = "";
     let tutorHistory = [];
+    let podcastHistory = [];
     let activeCode = "";
 
     // ================= إدارة معرّف الجهاز والتفعيل =================
@@ -700,7 +821,7 @@
 
     function logoutCode() {
         if (confirm("هل تريد تسجيل الخروج من هذا الرمز وإدخال رمز آخر؟")) {
-            stopTutorSpeech(true);
+            stopAllSpeech();
             localStorage.removeItem("sf_sub_code");
             activeCode = "";
             studyText = "";
@@ -782,21 +903,70 @@
             .replace(/\n/g, '<br>');
     }
 
-    // ================= ميزة القراءة الصوتية التلقائية للمعلم الخصوصي =================
+    // ================= محرك الصوت المشترك (للمعلم الخصوصي + البودكاست الدراسي) =================
     let tutorSpeechRate = 1.0;
     let isSpeakingTutor = false;
     let autoSpeakTutor = false;
+    let isPodcastPlaying = false;
+    let wakeLockRef = null;
+
+    function getBestArabicVoice() {
+        const voices = window.speechSynthesis.getVoices();
+        const arVoices = voices.filter(v => v.lang.startsWith('ar'));
+        return (
+            arVoices.find(v => /Natural|Neural|Google|Hamed|Zariyah|Maged|Tarik/i.test(v.name)) ||
+            arVoices[0]
+        );
+    }
+
+    function cleanTextForSpeech(rawText) {
+        return (rawText || "")
+            .replace(/[#*_`>]/g, ' ')
+            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    async function requestWakeLock() {
+        try {
+            if ('wakeLock' in navigator && !wakeLockRef) {
+                wakeLockRef = await navigator.wakeLock.request('screen');
+            }
+        } catch (e) {}
+    }
+
+    async function releaseWakeLock() {
+        if (wakeLockRef) {
+            try { await wakeLockRef.release(); } catch (e) {}
+            wakeLockRef = null;
+        }
+    }
+
+    function stopAllSpeech() {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        isSpeakingTutor = false;
+        autoSpeakTutor = false;
+        isPodcastPlaying = false;
+        releaseWakeLock();
+        updateTutorSpeechBtn(false);
+        updatePodcastUI(false, "الحالة: متوقف");
+    }
 
     function stopTutorSpeech(disableAuto = true) {
-        if ('speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
-        }
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         isSpeakingTutor = false;
-        if (disableAuto) {
-            autoSpeakTutor = false;
-        }
+        if (disableAuto) autoSpeakTutor = false;
+        updateTutorSpeechBtn(false);
+    }
+
+    function updateTutorSpeechBtn(speaking) {
         const btn = document.getElementById('btnSpeakTutor');
-        if (btn) {
+        if (!btn) return;
+        if (speaking) {
+            btn.innerText = '⏹️ إيقاف الصوت';
+            btn.style.color = '#f87171';
+            btn.style.borderColor = '#f87171';
+        } else {
             btn.innerText = '🔊 استمع للشرح';
             btn.style.color = '#38bdf8';
             btn.style.borderColor = '#38bdf8';
@@ -808,12 +978,10 @@
             alert('متصفحك لا يدعم ميزة القراءة الصوتية.');
             return;
         }
-
         if (isSpeakingTutor) {
             stopTutorSpeech(true);
             return;
         }
-
         autoSpeakTutor = true;
         playTutorCurrentText();
     }
@@ -822,41 +990,22 @@
         if (!('speechSynthesis' in window)) return;
         const contentEl = document.querySelector('#res_tutor .tutor-content');
         if (!contentEl) return;
-
-        const cleanText = contentEl.innerText
-            .replace(/[#*_`>]/g, ' ')
-            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-            .replace(/\s+/g, ' ')
-            .trim();
-
+        const cleanText = cleanTextForSpeech(contentEl.innerText);
         if (!cleanText) return;
 
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(cleanText);
         utterance.lang = 'ar-SA';
         utterance.rate = tutorSpeechRate;
-
-        const voices = window.speechSynthesis.getVoices();
-        const arVoices = voices.filter(v => v.lang.startsWith('ar'));
-        const bestVoice =
-            arVoices.find(v => /Natural|Neural|Google|Hamed|Zariyah|Maged|Tarik/i.test(v.name)) ||
-            arVoices[0];
-
+        const bestVoice = getBestArabicVoice();
         if (bestVoice) utterance.voice = bestVoice;
 
         utterance.onstart = () => {
             isSpeakingTutor = true;
-            const btn = document.getElementById('btnSpeakTutor');
-            if (btn) {
-                btn.innerText = '⏹️ إيقاف الصوت';
-                btn.style.color = '#f87171';
-                btn.style.borderColor = '#f87171';
-            }
+            updateTutorSpeechBtn(true);
         };
-
         utterance.onend = () => stopTutorSpeech(false);
         utterance.onerror = () => stopTutorSpeech(false);
-
         window.speechSynthesis.speak(utterance);
     }
 
@@ -864,11 +1013,15 @@
         const speeds = [1.0, 1.25, 1.5, 0.85];
         const nextIdx = (speeds.indexOf(tutorSpeechRate) + 1) % speeds.length;
         tutorSpeechRate = speeds[nextIdx];
-        const btn = document.getElementById('btnSpeedTutor');
-        if (btn) btn.innerText = tutorSpeechRate + 'x';
+        const btn1 = document.getElementById('btnSpeedTutor');
+        const btn2 = document.getElementById('btnPodcastSpeed');
+        if (btn1) btn1.innerText = tutorSpeechRate + 'x';
+        if (btn2) btn2.innerText = tutorSpeechRate + 'x';
         if (isSpeakingTutor) {
             stopTutorSpeech(false);
             playTutorCurrentText();
+        } else if (isPodcastPlaying) {
+            playPodcastCurrentEpisode();
         }
     }
 
@@ -1144,12 +1297,16 @@
     }
 
     function resetAllSessions() {
-        stopTutorSpeech(true);
+        stopAllSpeech();
         tutorHistory = [];
+        podcastHistory = [];
         mcqPool = [];
         tfPool = [];
         document.getElementById('res_tutor').innerHTML = '';
+        document.getElementById('res_podcast').innerHTML = '';
         document.getElementById('res_qa').innerHTML = '';
+        document.getElementById('res_ask').innerHTML = '';
+        clearAskImage();
     }
 
     function changeMaterial() {
@@ -1164,8 +1321,8 @@
 
     // ================= التنقل بين الشاشات =================
     function hideAllSubScreens() {
-        stopTutorSpeech(true);
-        ['tutorScreen', 'mcqScreen', 'tfScreen', 'qaScreen'].forEach(id => {
+        stopAllSpeech();
+        ['tutorScreen', 'podcastScreen', 'mcqScreen', 'tfScreen', 'qaScreen', 'askScreen'].forEach(id => {
             document.getElementById(id).style.display = 'none';
         });
     }
@@ -1183,7 +1340,7 @@
     }
 
     function closeScreen() {
-        stopTutorSpeech(true);
+        stopAllSpeech();
         hideAllSubScreens();
         document.getElementById('menuView').style.display = 'block';
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1280,7 +1437,139 @@
         }
     }
 
-    // ================= 4. لعبة MCQ =================
+    // ================= 4. البودكاست الدراسي (شرح صوتي مستمر بالترتيب مع مثال) =================
+    function updatePodcastUI(playing, statusText) {
+        const btn = document.getElementById('btnTogglePodcast');
+        const box = document.getElementById('podcastStatusBox');
+        if (btn) {
+            if (playing) {
+                btn.innerText = '⏹️ إيقاف البودكاست';
+                btn.style.background = '#dc2626';
+            } else {
+                btn.innerText = '▶️ بدء البودكاست';
+                btn.style.background = 'linear-gradient(135deg, #4f46e5, #7c3aed)';
+            }
+        }
+        if (box && statusText) box.innerText = statusText;
+    }
+
+    async function togglePodcast() {
+        if (!('speechSynthesis' in window)) {
+            alert('متصفحك لا يدعم ميزة القراءة الصوتية.');
+            return;
+        }
+        if (isPodcastPlaying) {
+            stopAllSpeech();
+            return;
+        }
+
+        isPodcastPlaying = true;
+        requestWakeLock();
+        updatePodcastUI(true, "🎧 البودكاست يعمل الآن...");
+
+        if (podcastHistory.length === 0) {
+            await fetchNextPodcastEpisode(true);
+        } else {
+            playPodcastCurrentEpisode();
+        }
+    }
+
+    async function fetchNextPodcastEpisode(isFirst = false) {
+        if (!isPodcastPlaying) return;
+        const loader = document.getElementById('load_podcast');
+        loader.style.display = 'block';
+        loader.innerText = isFirst
+            ? '⏳ جاري تحضير الحلقة الأولى مع مثال...'
+            : '🎧 جاري تحضير الموضوع التالي تلقائياً...';
+        updatePodcastUI(true, "⏳ جاري إعداد الشرح التالي...");
+
+        try {
+            const contents = [
+                { role: "user", parts: [{ text: "أنت مقدّم بودكاست دراسي صوتي. هذه هي المادة:\n" + studyText }] },
+                { role: "model", parts: [{ text: "فهمت، سأشرح المادة موضوعاً تلو الآخر بالترتيب بأسلوب سردي ممتع مع مثال لكل موضوع." }] }
+            ];
+
+            podcastHistory.slice(-4).forEach(m => contents.push({ role: m.role, parts: [{ text: m.text }] }));
+
+            const instruction = isFirst
+                ? "ابدأ الحلقة الأولى من البودكاست: رحّب بالمستمع بإيجاز شديد، ثم اشرح **أول موضوع** في المادة بالتفصيل بأسلوب سردي واضح ومناسب للاستماع الصوتي، مع ذكر **مثال عملي مبسط** لتوضيحه. لا تطرح أسئلة في النهاية ولا تقل اضغط التالي."
+                : "انتقل مباشرة إلى **الموضوع التالي** بالترتيب في المادة واشرحه بالتفصيل بأسلوب سردي سلس مناسب للاستماع الصوتي، مع ذكر **مثال عملي مبسط**. إذا انتهت جميع مواضيع المادة بالكامل، اكتب عبارة: [انتهت جميع مواضيع المادة] في نهاية الرد.";
+
+            contents.push({
+                role: "user",
+                parts: [{ text: instruction + " استخدم لغة عربية فصحى سلسة بدون رموز مزعجة." + NO_LATEX }]
+            });
+
+            const reply = await callGemini(contents);
+            if (!isPodcastPlaying) return;
+
+            podcastHistory.push({ role: "model", text: reply });
+            loader.style.display = 'none';
+
+            const episodeNum = podcastHistory.length;
+            const cleanedDisplay = reply.replace('[انتهت جميع مواضيع المادة]', '').trim();
+            document.getElementById('res_podcast').innerHTML = `
+                <div class="card fade-in" style="border-right-color: #7c3aed;">
+                    <div style="color:#a78bfa; font-weight:bold; font-size:13px; margin-bottom:8px;">🎙️ الحلقة #${episodeNum}</div>
+                    <div class="tutor-content" id="podcastCurrentText">${formatTutorOutput(cleanedDisplay)}</div>
+                </div>
+            `;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            const isFinished = reply.includes('[انتهت جميع مواضيع المادة]');
+            playPodcastCurrentEpisode(isFinished);
+        } catch (err) {
+            loader.innerText = '❌ ' + err.message;
+            updatePodcastUI(false, "تعذر تشغيل الحلقة، حاول مجدداً");
+            isPodcastPlaying = false;
+            releaseWakeLock();
+        }
+    }
+
+    function playPodcastCurrentEpisode(isFinished = false) {
+        if (!isPodcastPlaying) return;
+        const el = document.getElementById('podcastCurrentText');
+        if (!el) return;
+        const cleanText = cleanTextForSpeech(el.innerText);
+        if (!cleanText) return;
+
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'ar-SA';
+        utterance.rate = tutorSpeechRate;
+        const bestVoice = getBestArabicVoice();
+        if (bestVoice) utterance.voice = bestVoice;
+
+        utterance.onstart = () => {
+            updatePodcastUI(true, `🎧 جاري قراءة الحلقة #${podcastHistory.length}...`);
+        };
+
+        utterance.onend = () => {
+            if (!isPodcastPlaying) return;
+            if (isFinished) {
+                isPodcastPlaying = false;
+                releaseWakeLock();
+                updatePodcastUI(false, "✅ اكتملت جميع مواضيع المادة!");
+                triggerConfetti(false);
+                return;
+            }
+            setTimeout(() => {
+                if (isPodcastPlaying) fetchNextPodcastEpisode(false);
+            }, 1500);
+        };
+
+        utterance.onerror = () => {
+            if (isPodcastPlaying) {
+                updatePodcastUI(false, "توقف الصوت — اضغط تشغيل للمتابعة");
+                isPodcastPlaying = false;
+                releaseWakeLock();
+            }
+        };
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // ================= 5. لعبة MCQ =================
     let mcqPool = [], currentMcqIndex = 0, mcqScore = 0, mcqCurrentCorrect = null, isFetchingMcq = false;
 
     async function initMcqGame(forceNew = false) {
@@ -1379,7 +1668,7 @@
         playSound('win'); triggerConfetti(true);
     }
 
-    // ================= 5. لعبة صح وخطأ =================
+    // ================= 6. لعبة صح وخطأ =================
     let tfPool = [], currentTfIndex = 0, tfScore = 0, tfCurrentCorrect = null, isFetchingTf = false;
 
     async function initTfGame(forceNew = false) {
@@ -1471,7 +1760,7 @@
         playSound('win'); triggerConfetti(true);
     }
 
-    // ================= 6. الامتحان التحريري =================
+    // ================= 7. الامتحان التحريري =================
     let currentQaModel = null;
 
     async function fetchQaQuestion() {
@@ -1525,6 +1814,76 @@
             `;
         } catch (err) {
             loader.innerText = '❌ ' + err.message;
+        }
+    }
+
+    // ================= 8. ميزة اسألني (سؤال نصي أو صورة) =================
+    let askImageBase64 = null;
+
+    async function handleAskImageSelected(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        try {
+            askImageBase64 = await imageFileToBase64(file);
+            document.getElementById('askPreviewImg').src = 'data:image/jpeg;base64,' + askImageBase64;
+            document.getElementById('askPreviewName').innerText = file.name;
+            document.getElementById('askPreviewWrap').style.display = 'flex';
+            document.getElementById('askNoImgHint').style.display = 'none';
+        } catch (e) {
+            alert('تعذر قراءة الصورة، جرّب صورة أخرى.');
+        }
+    }
+
+    function clearAskImage() {
+        askImageBase64 = null;
+        const input = document.getElementById('askImageInput');
+        if (input) input.value = '';
+        const wrap = document.getElementById('askPreviewWrap');
+        const hint = document.getElementById('askNoImgHint');
+        if (wrap) wrap.style.display = 'none';
+        if (hint) hint.style.display = 'inline';
+    }
+
+    async function submitAskQuestion() {
+        const question = document.getElementById('askQuestionInput').value.trim();
+        if (!question && !askImageBase64) {
+            alert('الرجاء كتابة سؤالك أو رفع صورة السؤال أولاً.');
+            return;
+        }
+
+        const btn = document.getElementById('btnAskSubmit');
+        const loader = document.getElementById('load_ask');
+        btn.disabled = true;
+        loader.style.display = 'block';
+        loader.innerText = '⏳ جاري تحليل سؤالك وإعداد الإجابة التفصيلية...';
+        document.getElementById('res_ask').innerHTML = '';
+
+        try {
+            const contextPart = studyText
+                ? `مرجع المادة الدراسية (استعن به إن كان السؤال مرتبطاً به):\n${studyText.substring(0, 6000)}\n\n`
+                : '';
+
+            const promptText = `${contextPart}سؤال الطالب: ${question || "اشرح السؤال أو المسألة الموجودة في الصورة المرفقة وحلّها بالكامل."}\n\n` +
+                `أجب إجابة **تفصيلية، واضحة، ومنظمة** بصيغة Markdown (عناوين ### ونقاط - وخط عريض للمصطلحات)، مع ضرورة تقديم **مثال عملي أو تطبيقي واضح** في النهاية. استخدم لغة عربية فصحى سلسة.` + NO_LATEX;
+
+            const parts = [{ text: promptText }];
+            if (askImageBase64) {
+                parts.push({ inlineData: { mimeType: "image/jpeg", data: askImageBase64 } });
+            }
+
+            const reply = await callGemini([{ role: "user", parts }], false);
+            loader.style.display = 'none';
+
+            document.getElementById('res_ask').innerHTML = `
+                <div class="card fade-in" style="border-right-color: #ec4899;">
+                    <div style="color:#f472b6; font-weight:bold; font-size:13.5px; margin-bottom:10px;">✨ الإجابة التفصيلية:</div>
+                    <div class="tutor-content">${formatTutorOutput(reply)}</div>
+                </div>
+            `;
+        } catch (err) {
+            loader.innerText = '❌ ' + err.message;
+        } finally {
+            btn.disabled = false;
         }
     }
 
