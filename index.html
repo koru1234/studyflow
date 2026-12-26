@@ -700,6 +700,7 @@
 
     function logoutCode() {
         if (confirm("هل تريد تسجيل الخروج من هذا الرمز وإدخال رمز آخر؟")) {
+            stopTutorSpeech();
             localStorage.removeItem("sf_sub_code");
             activeCode = "";
             studyText = "";
@@ -779,6 +780,77 @@
             .replace(/^\* (.*$)/gim, '• $1')
             .replace(/^- (.*$)/gim, '• $1')
             .replace(/\n/g, '<br>');
+    }
+
+    // ================= ميزة القراءة الصوتية الاختيارية للمعلم الخصوصي =================
+    let tutorSpeechRate = 1.0;
+    let isSpeakingTutor = false;
+
+    function stopTutorSpeech() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+        isSpeakingTutor = false;
+        const btn = document.getElementById('btnSpeakTutor');
+        if (btn) {
+            btn.innerText = '🔊 استمع للشرح';
+            btn.style.color = '#38bdf8';
+            btn.style.borderColor = '#38bdf8';
+        }
+    }
+
+    function toggleTutorSpeech() {
+        if (!('speechSynthesis' in window)) {
+            alert('متصفحك لا يدعم ميزة القراءة الصوتية.');
+            return;
+        }
+
+        if (isSpeakingTutor) {
+            stopTutorSpeech();
+            return;
+        }
+
+        const contentEl = document.querySelector('#res_tutor .tutor-content');
+        if (!contentEl) return;
+
+        const cleanText = contentEl.innerText.replace(/[#*_`>]/g, ' ').trim();
+        if (!cleanText) return;
+
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'ar-SA';
+        utterance.rate = tutorSpeechRate;
+
+        const voices = window.speechSynthesis.getVoices();
+        const arVoice = voices.find(v => v.lang.startsWith('ar'));
+        if (arVoice) utterance.voice = arVoice;
+
+        utterance.onstart = () => {
+            isSpeakingTutor = true;
+            const btn = document.getElementById('btnSpeakTutor');
+            if (btn) {
+                btn.innerText = '⏹️ إيقاف الصوت';
+                btn.style.color = '#f87171';
+                btn.style.borderColor = '#f87171';
+            }
+        };
+
+        utterance.onend = () => stopTutorSpeech();
+        utterance.onerror = () => stopTutorSpeech();
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function cycleSpeechSpeed() {
+        const speeds = [1.0, 1.25, 1.5, 0.85];
+        const nextIdx = (speeds.indexOf(tutorSpeechRate) + 1) % speeds.length;
+        tutorSpeechRate = speeds[nextIdx];
+        const btn = document.getElementById('btnSpeedTutor');
+        if (btn) btn.innerText = tutorSpeechRate + 'x';
+        if (isSpeakingTutor) {
+            stopTutorSpeech();
+            toggleTutorSpeech();
+        }
     }
 
     // ================= الصوت والمؤثرات =================
@@ -1053,6 +1125,7 @@
     }
 
     function resetAllSessions() {
+        stopTutorSpeech();
         tutorHistory = [];
         mcqPool = [];
         tfPool = [];
@@ -1072,6 +1145,7 @@
 
     // ================= التنقل بين الشاشات =================
     function hideAllSubScreens() {
+        stopTutorSpeech();
         ['tutorScreen', 'mcqScreen', 'tfScreen', 'qaScreen'].forEach(id => {
             document.getElementById(id).style.display = 'none';
         });
@@ -1090,6 +1164,7 @@
     }
 
     function closeScreen() {
+        stopTutorSpeech();
         hideAllSubScreens();
         document.getElementById('menuView').style.display = 'block';
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1097,6 +1172,7 @@
 
     // ================= 3. المعلم الخصوصي =================
     async function startTutor() {
+        stopTutorSpeech();
         const loader = document.getElementById('load_tutor');
         loader.style.display = 'block';
         loader.innerText = '⏳ المعلم يقرأ المادة ويحضر الشرح الأول...';
@@ -1121,8 +1197,17 @@
     }
 
     function renderTutorBox(formattedHtml) {
+        stopTutorSpeech();
         document.getElementById('res_tutor').innerHTML = `
             <div class="card fade-in" style="border-right-color: #ea580c;">
+                <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
+                    <button id="btnSpeakTutor" onclick="toggleTutorSpeech()" style="flex:1; background:#27272a; color:#38bdf8; border:1px solid #38bdf8; padding:8px 12px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13px;">
+                        🔊 استمع للشرح
+                    </button>
+                    <button id="btnSpeedTutor" onclick="cycleSpeechSpeed()" style="background:#27272a; color:#fbbf24; border:1px solid #3f3f46; padding:8px 12px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:12.5px;">
+                        ${tutorSpeechRate}x
+                    </button>
+                </div>
                 <div class="tutor-content">${formattedHtml}</div>
                 <div style="margin-top: 18px; border-top: 1px solid #3f3f46; padding-top: 12px;">
                     <textarea id="tutorInput" class="textarea-ans" style="height: 65px;" placeholder="اكتب سؤالك أو استفسارك للمعلم..."></textarea>
@@ -1143,6 +1228,7 @@
     }
 
     async function continueTutor(userReply) {
+        stopTutorSpeech();
         const loader = document.getElementById('load_tutor');
         loader.style.display = 'block';
         loader.innerText = '⏳ المعلم يكتب الرد...';
