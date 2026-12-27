@@ -367,6 +367,13 @@
             font-weight: bold;
         }
 
+        .podcast-audio-player {
+            width: 100%;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            display: none;
+        }
+
         .podcast-controls-row {
             display: flex;
             gap: 8px;
@@ -629,15 +636,18 @@
             <div id="res_tutor"></div>
         </div>
 
-        <!-- ================= 4. شاشة البودكاست الدراسي ================= -->
+        <!-- ================= 4. شاشة البودكاست الدراسي (صوت حقيقي يعمل في الخلفية وعند قفل الشاشة) ================= -->
         <div id="podcastScreen" class="sub-screen fade-in">
             <button class="back-btn" onclick="goBackStep()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #a78bfa;">🎧 البودكاست الدراسي</h2>
-            <p style="margin-top:-6px; margin-bottom:12px;">شرح صوتي مستمر مع إبقاء الشاشة نشطة وحفظ تلقائي للموضوع الذي وصلت إليه.</p>
+            <p style="margin-top:-6px; margin-bottom:12px;">يعمل الآن بملف صوتي حقيقي يستمر حتى عند قفل الشاشة أو الخروج من التطبيق.</p>
 
             <div class="podcast-status" id="podcastStatusBox">
                 الحالة: جاهز للتشغيل
             </div>
+
+            <!-- عنصر الصوت الحقيقي للعمل في الخلفية وشاشة القفل -->
+            <audio id="podcastAudio" class="podcast-audio-player" controls playsinline></audio>
 
             <div style="display:flex; gap:8px; margin-bottom:10px;">
                 <button id="btnTogglePodcast" class="btn-main" style="flex:1; background:linear-gradient(135deg, #4f46e5, #7c3aed);" onclick="togglePodcast()">
@@ -654,7 +664,7 @@
                 <button id="btnPodcastNext" class="podcast-nav-btn" onclick="nextPodcastEpisode()">⏭️ الحلقة التالية</button>
             </div>
 
-            <div class="progress-box" id="load_podcast" style="color: #a78bfa;">⏳ جاري تجهيز الحلقة...</div>
+            <div class="progress-box" id="load_podcast" style="color: #a78bfa;">⏳ جاري تجهيز الحلقة والصوت...</div>
             <div id="res_podcast"></div>
         </div>
 
@@ -805,6 +815,7 @@
     let studyFileKey = "";
     let tutorHistory = [];
     let podcastEpisodes = [];
+    let podcastAudioCache = {}; // تخزين روابط الصوت المولّدة لكل حلقة لتجنب إعادة الطلب
     let currentPodcastIndex = -1;
     let activeCode = "";
     let activeScreenId = null;
@@ -849,12 +860,7 @@
             document.getElementById("activationCodeInput").value = savedCode;
             await verifySavedSession(savedCode);
         }
-    });
-
-    document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && isPodcastPlaying) {
-            requestWakeLock();
-        }
+        setupPodcastAudioEvents();
     });
 
     async function verifySavedSession(code) {
@@ -977,6 +983,79 @@
         return data.text;
     }
 
+    // طلب تحويل النص إلى صوت حقيقي (Audio Blob) من Code.gs
+    async function callTTS(text) {
+        if (!activeCode) throw new Error("يرجى تفعيل الاشتراك أولاً.");
+
+        const response = await fetch(BACKEND_URL, {
+            method: "POST",
+            body: JSON.stringify({
+                action: "tts",
+                code: activeCode,
+                deviceId: getDeviceId(),
+                text: text
+            })
+        });
+
+        const data = await response.json();
+        if (!data.ok || !data.audioBase64) {
+            throw new Error(data.error || "تعذر توليد الصوت حالياً.");
+        }
+        return data; // { audioBase64, mimeType }
+    }
+
+    // تحويل صوت PCM خام (L16) قادم من Gemini TTS إلى ملف WAV قياسي يعمل على الآيفون والأندرويد
+    function pcmBase64ToWavUrl(base64, mimeType = "audio/L16;rate=24000") {
+        const binaryString = atob(base64);
+        const len = binaryString.length;
+        const pcmBytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            pcmBytes[i] = binaryString.charCodeAt(i);
+        }
+
+        // إذا كان الصوت جاهزاً بصيغة MP3 أو WAV لا نحتاج لإضافة ترويسة
+        if (/mp3|mpeg|wav|ogg/i.test(mimeType)) {
+            const blob = new Blob([pcmBytes], { type: mimeType });
+            return URL.createObjectURL(blob);
+        }
+
+        let sampleRate = 24000;
+        const rateMatch = mimeType.match(/rate=(\d+)/i);
+        if (rateMatch) sampleRate = parseInt(rateMatch[1], 10);
+
+        const numChannels = 1;
+        const bitsPerSample = 16;
+        const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+        const blockAlign = numChannels * (bitsPerSample / 8);
+
+        const buffer = new ArrayBuffer(44 + pcmBytes.length);
+        const view = new DataView(buffer);
+
+        const writeString = (offset, str) => {
+            for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+
+        writeString(0, 'RIFF');
+        view.setUint32(4, 36 + pcmBytes.length, true);
+        writeString(8, 'WAVE');
+        writeString(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitsPerSample, true);
+        writeString(36, 'data');
+        view.setUint32(40, pcmBytes.length, true);
+
+        const wavBytes = new Uint8Array(buffer);
+        wavBytes.set(pcmBytes, 44);
+
+        const blob = new Blob([wavBytes], { type: 'audio/wav' });
+        return URL.createObjectURL(blob);
+    }
+
     function cleanJSON(text) {
         let cleaned = text.replace(/```json/gi, '').replace(/```/g, '').trim();
         const startArr = cleaned.indexOf('[');
@@ -1012,12 +1091,12 @@
             .replace(/\n/g, '<br>');
     }
 
-    // ================= محرك الصوت + Wake Lock + MediaSession للعمل بالخلفية =================
+    // ================= محرك الصوت (للمعلم الخصوصي + عنصر <audio> حقيقي للبودكاست) =================
     let tutorSpeechRate = 1.0;
     let isSpeakingTutor = false;
     let autoSpeakTutor = false;
     let isPodcastPlaying = false;
-    let wakeLockRef = null;
+    let podcastAudioFinishedFlag = false;
 
     function getBestArabicVoice() {
         const voices = window.speechSynthesis.getVoices();
@@ -1036,22 +1115,6 @@
             .trim();
     }
 
-    async function requestWakeLock() {
-        try {
-            if ('wakeLock' in navigator && !wakeLockRef) {
-                wakeLockRef = await navigator.wakeLock.request('screen');
-                wakeLockRef.addEventListener('release', () => { wakeLockRef = null; });
-            }
-        } catch (e) {}
-    }
-
-    async function releaseWakeLock() {
-        if (wakeLockRef) {
-            try { await wakeLockRef.release(); } catch (e) {}
-            wakeLockRef = null;
-        }
-    }
-
     function setupPodcastMediaSession(epNum) {
         if ('mediaSession' in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({
@@ -1059,19 +1122,58 @@
                 artist: 'البودكاست الدراسي',
                 album: 'منصة StudyFlow'
             });
-            navigator.mediaSession.setActionHandler('play', () => { if (!isPodcastPlaying) togglePodcast(); });
-            navigator.mediaSession.setActionHandler('pause', () => { if (isPodcastPlaying) stopAllSpeech(); });
+            navigator.mediaSession.setActionHandler('play', () => {
+                const audio = document.getElementById('podcastAudio');
+                if (audio && audio.src) audio.play();
+            });
+            navigator.mediaSession.setActionHandler('pause', () => {
+                const audio = document.getElementById('podcastAudio');
+                if (audio) audio.pause();
+            });
             navigator.mediaSession.setActionHandler('nexttrack', () => nextPodcastEpisode());
             navigator.mediaSession.setActionHandler('previoustrack', () => prevPodcastEpisode());
         }
     }
 
+    function setupPodcastAudioEvents() {
+        const audio = document.getElementById('podcastAudio');
+        if (!audio) return;
+
+        audio.addEventListener('play', () => {
+            isPodcastPlaying = true;
+            updatePodcastUI(true, `🎧 جاري تشغيل الحلقة #${currentPodcastIndex + 1} (يعمل في الخلفية)`);
+        });
+
+        audio.addEventListener('pause', () => {
+            if (!audio.ended) {
+                isPodcastPlaying = false;
+                updatePodcastUI(false, `⏸️ متوقف مؤقتاً — الحلقة #${currentPodcastIndex + 1}`);
+            }
+        });
+
+        audio.addEventListener('ended', () => {
+            if (!isPodcastPlaying) return;
+            if (podcastAudioFinishedFlag) {
+                isPodcastPlaying = false;
+                updatePodcastUI(false, "✅ اكتملت جميع مواضيع المادة!");
+                showFinishModal();
+                return;
+            }
+            setTimeout(() => {
+                if (isPodcastPlaying) nextPodcastEpisode();
+            }, 800);
+        });
+    }
+
     function stopAllSpeech() {
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        const audio = document.getElementById('podcastAudio');
+        if (audio) {
+            audio.pause();
+        }
         isSpeakingTutor = false;
         autoSpeakTutor = false;
         isPodcastPlaying = false;
-        releaseWakeLock();
         updateTutorSpeechBtn(false);
         updatePodcastUI(false, "الحالة: متوقف");
     }
@@ -1141,11 +1243,13 @@
         const btn2 = document.getElementById('btnPodcastSpeed');
         if (btn1) btn1.innerText = tutorSpeechRate + 'x';
         if (btn2) btn2.innerText = tutorSpeechRate + 'x';
+
+        const audio = document.getElementById('podcastAudio');
+        if (audio) audio.playbackRate = tutorSpeechRate;
+
         if (isSpeakingTutor) {
             stopTutorSpeech(false);
             playTutorCurrentText();
-        } else if (isPodcastPlaying) {
-            playPodcastCurrentEpisode();
         }
     }
 
@@ -1401,10 +1505,16 @@
         stopAllSpeech();
         tutorHistory = [];
         podcastEpisodes = [];
+        podcastAudioCache = {};
         currentPodcastIndex = -1;
         mcqPool = [];
         usedMcqQuestions = [];
         tfPool = [];
+        const audio = document.getElementById('podcastAudio');
+        if (audio) {
+            audio.src = '';
+            audio.style.display = 'none';
+        }
         document.getElementById('res_tutor').innerHTML = '';
         document.getElementById('res_podcast').innerHTML = '';
         document.getElementById('res_qa').innerHTML = '';
@@ -1546,7 +1656,7 @@
         }
     }
 
-    // ================= 4. البودكاست الدراسي (حفظ التقدم + أزرار التالي/السابق + بدون مقدمة في الحلقات التالية) =================
+    // ================= 4. البودكاست الدراسي (صوت حقيقي WAV عبر <audio> يعمل بالخلفية) =================
     function savePodcastProgress() {
         if (!studyFileKey) return;
         try {
@@ -1606,22 +1716,18 @@
     }
 
     async function togglePodcast() {
-        if (!('speechSynthesis' in window)) {
-            alert('متصفحك لا يدعم ميزة القراءة الصوتية.');
-            return;
-        }
+        const audio = document.getElementById('podcastAudio');
         if (isPodcastPlaying) {
-            stopAllSpeech();
+            if (audio) audio.pause();
+            isPodcastPlaying = false;
+            updatePodcastUI(false, "⏸️ متوقف مؤقتاً");
             return;
         }
-
-        isPodcastPlaying = true;
-        requestWakeLock();
 
         if (currentPodcastIndex >= 0 && currentPodcastIndex < podcastEpisodes.length) {
-            playPodcastCurrentEpisode();
+            await playPodcastCurrentEpisode();
         } else {
-            await fetchNextPodcastEpisode(true);
+            await fetchNextPodcastEpisode(true, true);
         }
     }
 
@@ -1631,7 +1737,7 @@
         savePodcastProgress();
         renderCurrentPodcastEpisodeUI();
         if (isPodcastPlaying) {
-            playPodcastCurrentEpisode();
+            await playPodcastCurrentEpisode();
         }
     }
 
@@ -1641,13 +1747,10 @@
             savePodcastProgress();
             renderCurrentPodcastEpisodeUI();
             if (isPodcastPlaying) {
-                playPodcastCurrentEpisode();
+                await playPodcastCurrentEpisode();
             }
         } else {
-            const wasPlaying = isPodcastPlaying;
-            isPodcastPlaying = true;
-            requestWakeLock();
-            await fetchNextPodcastEpisode(podcastEpisodes.length === 0, wasPlaying);
+            await fetchNextPodcastEpisode(podcastEpisodes.length === 0, true);
         }
     }
 
@@ -1655,9 +1758,9 @@
         const loader = document.getElementById('load_podcast');
         loader.style.display = 'block';
         loader.innerText = isFirst
-            ? '⏳ جاري تحضير الحلقة الأولى مع مثال...'
-            : '🎧 جاري تحضير الحلقة التالية تلقائياً...';
-        updatePodcastUI(autoPlay, "⏳ جاري إعداد الشرح التالي...");
+            ? '⏳ جاري تحضير الحلقة الأولى...'
+            : '🎧 جاري تحضير الحلقة التالية...';
+        updatePodcastUI(false, "⏳ جاري إعداد نص الحلقة...");
 
         try {
             const contents = [
@@ -1680,69 +1783,59 @@
             podcastEpisodes.push(reply);
             currentPodcastIndex = podcastEpisodes.length - 1;
             savePodcastProgress();
-            loader.style.display = 'none';
-
             renderCurrentPodcastEpisodeUI();
             window.scrollTo({ top: 0, behavior: 'smooth' });
 
-            const isFinished = reply.includes('[انتهت جميع مواضيع المادة]');
-            if (autoPlay && isPodcastPlaying) {
-                playPodcastCurrentEpisode(isFinished);
+            if (autoPlay) {
+                await playPodcastCurrentEpisode();
             } else {
-                isPodcastPlaying = false;
-                updatePodcastUI(false, `تم تجهيز الحلقة #${currentPodcastIndex + 1}`);
-                if (isFinished) showFinishModal();
+                loader.style.display = 'none';
             }
         } catch (err) {
             loader.innerText = '❌ ' + err.message;
-            updatePodcastUI(false, "تعذر تشغيل الحلقة، حاول مجدداً");
+            updatePodcastUI(false, "تعذر تجهيز الحلقة، حاول مجدداً");
             isPodcastPlaying = false;
-            releaseWakeLock();
         }
     }
 
-    function playPodcastCurrentEpisode(isFinished = false) {
-        if (!isPodcastPlaying) return;
-        const el = document.getElementById('podcastCurrentText');
-        if (!el) return;
-        const cleanText = cleanTextForSpeech(el.innerText);
-        if (!cleanText) return;
+    async function playPodcastCurrentEpisode() {
+        const idx = currentPodcastIndex;
+        if (idx < 0 || idx >= podcastEpisodes.length) return;
 
-        window.speechSynthesis.cancel();
-        setupPodcastMediaSession(currentPodcastIndex + 1);
-        const utterance = new SpeechSynthesisUtterance(cleanText);
-        utterance.lang = 'ar-SA';
-        utterance.rate = tutorSpeechRate;
-        const bestVoice = getBestArabicVoice();
-        if (bestVoice) utterance.voice = bestVoice;
+        const rawText = podcastEpisodes[idx];
+        podcastAudioFinishedFlag = rawText.includes('[انتهت جميع مواضيع المادة]');
+        const cleanText = cleanTextForSpeech(rawText.replace('[انتهت جميع مواضيع المادة]', ''));
 
-        utterance.onstart = () => {
-            updatePodcastUI(true, `🎧 جاري تشغيل الحلقة #${currentPodcastIndex + 1} (الشاشة ستبقى نشطة)`);
-        };
+        const loader = document.getElementById('load_podcast');
+        const audio = document.getElementById('podcastAudio');
 
-        utterance.onend = () => {
-            if (!isPodcastPlaying) return;
-            if (isFinished) {
-                isPodcastPlaying = false;
-                releaseWakeLock();
-                updatePodcastUI(false, "✅ اكتملت جميع مواضيع المادة!");
-                showFinishModal();
-                return;
+        try {
+            let audioUrl = podcastAudioCache[idx];
+            if (!audioUrl) {
+                loader.style.display = 'block';
+                loader.innerText = '🎙️ جاري تحويل الحلقة إلى ملف صوتي يعمل بالخلفية...';
+                updatePodcastUI(false, `⏳ جاري توليد صوت الحلقة #${idx + 1}...`);
+
+                const ttsData = await callTTS(cleanText);
+                audioUrl = pcmBase64ToWavUrl(ttsData.audioBase64, ttsData.mimeType);
+                podcastAudioCache[idx] = audioUrl;
             }
-            setTimeout(() => {
-                if (isPodcastPlaying) nextPodcastEpisode();
-            }, 1500);
-        };
 
-        utterance.onerror = () => {
-            if (isPodcastPlaying) {
-                updatePodcastUI(false, "توقف الصوت — اضغط تشغيل للمتابعة");
-                isPodcastPlaying = false;
-                releaseWakeLock();
-            }
-        };
+            loader.style.display = 'none';
+            setupPodcastMediaSession(idx + 1);
 
-        window.speechSynthesis.speak(utterance);
+            audio.src = audioUrl;
+            audio.playbackRate = tutorSpeechRate;
+            audio.style.display = 'block';
+            await audio.play();
+            isPodcastPlaying = true;
+            updatePodcastUI(true, `🎧 جاري تشغيل الحلقة #${idx + 1} (يعمل في الخلفية)`);
+        } catch (err) {
+            loader.style.display = 'block';
+            loader.innerText = '❌ ' + err.message;
+            updatePodcastUI(false, "تعذر تشغيل الصوت، حاول مجدداً");
+            isPodcastPlaying = false;
+        }
     }
 
     // ================= 5. لعبة MCQ (مع منع تكرار الأسئلة عند كل جولة/إعادة) =================
