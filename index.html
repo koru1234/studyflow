@@ -361,11 +361,30 @@
             border-radius: 12px;
             padding: 12px;
             text-align: center;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             color: #c4b5fd;
             font-size: 13.5px;
             font-weight: bold;
         }
+
+        .podcast-controls-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .podcast-nav-btn {
+            flex: 1;
+            background: #27272a;
+            color: #e4e4e7;
+            border: 1px solid #3f3f46;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .podcast-nav-btn:active { transform: scale(0.97); }
+        .podcast-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
         /* مربع رفع الصورة الصغير في ميزة اسألني */
         .ask-upload-bar {
@@ -452,6 +471,36 @@
         .game-option.correct { background: #16a34a !important; border-color: #4ade80; }
         .game-option.wrong { background: #dc2626 !important; border-color: #f87171; animation: shake 0.35s; }
         @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(5px); } 75% { transform: translateX(-5px); } }
+
+        /* الرسالة المنبثقة الختامية (Modal) */
+        .finish-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            backdrop-filter: blur(5px);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+        .finish-modal-box {
+            background: linear-gradient(145deg, #1f1f26, #141418);
+            border: 1px solid #38bdf8;
+            border-radius: 20px;
+            padding: 26px 20px;
+            max-width: 390px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.9);
+            animation: fadeIn 0.35s ease;
+        }
+        .social-box-inline {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid #303038;
+            text-align: center;
+        }
 
         .brand-footer {
             margin-top: auto;
@@ -574,7 +623,7 @@
 
         <!-- ================= 3. شاشة المعلم الخصوصي ================= -->
         <div id="tutorScreen" class="sub-screen fade-in">
-            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <button class="back-btn" onclick="goBackStep()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #fb923c;">👨‍🏫 المعلم الخصوصي</h2>
             <div class="progress-box" id="load_tutor" style="color: #fb923c;">⏳ المعلم يقرأ المادة ويحضر الشرح...</div>
             <div id="res_tutor"></div>
@@ -582,15 +631,15 @@
 
         <!-- ================= 4. شاشة البودكاست الدراسي ================= -->
         <div id="podcastScreen" class="sub-screen fade-in">
-            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <button class="back-btn" onclick="goBackStep()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #a78bfa;">🎧 البودكاست الدراسي</h2>
-            <p style="margin-top:-6px; margin-bottom:12px;">شرح صوتي مستمر لجميع المواضيع بالترتيب مع مثال لكل موضوع، مثالي للاستماع أثناء التمرين أو المشي أو العمل.</p>
+            <p style="margin-top:-6px; margin-bottom:12px;">شرح صوتي مستمر مع إبقاء الشاشة نشطة وحفظ تلقائي للموضوع الذي وصلت إليه.</p>
 
             <div class="podcast-status" id="podcastStatusBox">
                 الحالة: جاهز للتشغيل
             </div>
 
-            <div style="display:flex; gap:8px; margin-bottom:14px;">
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
                 <button id="btnTogglePodcast" class="btn-main" style="flex:1; background:linear-gradient(135deg, #4f46e5, #7c3aed);" onclick="togglePodcast()">
                     ▶️ بدء البودكاست
                 </button>
@@ -599,15 +648,21 @@
                 </button>
             </div>
 
-            <div class="progress-box" id="load_podcast" style="color: #a78bfa;">⏳ جاري تجهيز الحلقة الأولى...</div>
+            <!-- أزرار التالي والسابق للتحكم الكامل بالحلقات -->
+            <div class="podcast-controls-row">
+                <button id="btnPodcastPrev" class="podcast-nav-btn" onclick="prevPodcastEpisode()">⏮️ الحلقة السابقة</button>
+                <button id="btnPodcastNext" class="podcast-nav-btn" onclick="nextPodcastEpisode()">⏭️ الحلقة التالية</button>
+            </div>
+
+            <div class="progress-box" id="load_podcast" style="color: #a78bfa;">⏳ جاري تجهيز الحلقة...</div>
             <div id="res_podcast"></div>
         </div>
 
         <!-- ================= 5. شاشة لعبة MCQ ================= -->
         <div id="mcqScreen" class="sub-screen fade-in">
-            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <button class="back-btn" onclick="goBackStep()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #38bdf8;">🎮 تحدي الـ 100 سؤال (MCQ)</h2>
-            <div class="progress-box" id="load_mcq" style="color: #38bdf8;">⏳ جاري تجهيز أول 8 أسئلة...</div>
+            <div class="progress-box" id="load_mcq" style="color: #38bdf8;">⏳ جاري تجهيز أسئلة جديدة...</div>
             <div id="mcqGameArea" style="display: none;">
                 <div id="mcqPlayingArea">
                     <div class="game-score">
@@ -623,14 +678,24 @@
                 <div id="mcqEndArea" class="card fade-in" style="display:none; text-align:center; border-right-color:#22c55e;">
                     <h2 style="color:#4ade80;">🎉 اكتمل التحدي!</h2>
                     <h3 style="color:#fbbf24; font-size:22px;" id="mcqFinalScore"></h3>
-                    <button class="btn-main" style="background:#0284c7; margin-top:12px;" onclick="initMcqGame(true)">تحدي جديد 🔄</button>
+                    <button class="btn-main" style="background:#0284c7; margin-top:12px;" onclick="initMcqGame(true)">تحدي جديد بأسئلة مختلفة 🔄</button>
+                    <div class="social-box-inline">
+                        <p style="color:#e4e4e7; font-size:13px; margin:0 0 8px;">
+                            تطوير: <b style="color:#38bdf8;">سيد كرار الغالبي</b><br>
+                            <span style="color:#fbbf24; font-weight:bold;">🤲 لا تنسونا بالدعاء</span> • ولا تنسوا متابعتنا 😄
+                        </p>
+                        <div class="contact-links">
+                            <a href="https://instagram.com/svbq" target="_blank" class="contact-btn btn-ig">📸 انستغرام</a>
+                            <a href="https://wa.me/9647727076077" target="_blank" class="contact-btn btn-wa">💬 واتساب</a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- ================= 6. شاشة صح وخطأ ================= -->
         <div id="tfScreen" class="sub-screen fade-in">
-            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <button class="back-btn" onclick="goBackStep()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #2dd4bf;">✅ تحدي صح وخطأ</h2>
             <div class="progress-box" id="load_tf" style="color: #2dd4bf;">⏳ جاري تجهيز أول 8 أسئلة...</div>
             <div id="tfGameArea" style="display: none;">
@@ -651,14 +716,24 @@
                 <div id="tfEndArea" class="card fade-in" style="display:none; text-align:center; border-right-color:#14b8a6;">
                     <h2 style="color:#2dd4bf;">🎉 انتهى التحدي!</h2>
                     <h3 style="color:#fbbf24; font-size:22px;" id="tfFinalScore"></h3>
-                    <button class="btn-main" style="background:#0f766e; margin-top:12px;" onclick="initTfGame(true)">تحدي جديد 🔄</button>
+                    <button class="btn-main" style="background:#0f766e; margin-top:12px;" onclick="initTfGame(true)">تحدي جديد بأسئلة مختلفة 🔄</button>
+                    <div class="social-box-inline">
+                        <p style="color:#e4e4e7; font-size:13px; margin:0 0 8px;">
+                            تطوير: <b style="color:#38bdf8;">سيد كرار الغالبي</b><br>
+                            <span style="color:#fbbf24; font-weight:bold;">🤲 لا تنسونا بالدعاء</span> • ولا تنسوا متابعتنا 😄
+                        </p>
+                        <div class="contact-links">
+                            <a href="https://instagram.com/svbq" target="_blank" class="contact-btn btn-ig">📸 انستغرام</a>
+                            <a href="https://wa.me/9647727076077" target="_blank" class="contact-btn btn-wa">💬 واتساب</a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- ================= 7. شاشة الامتحان التحريري ================= -->
         <div id="qaScreen" class="sub-screen fade-in">
-            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <button class="back-btn" onclick="goBackStep()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #c084fc;">📝 الامتحان التحريري</h2>
             <div class="progress-box" id="load_qa" style="color: #c084fc;">⏳ جاري إعداد سؤال تحريري عميق...</div>
             <div id="res_qa"></div>
@@ -666,7 +741,7 @@
 
         <!-- ================= 8. شاشة اسألني (سؤال نصي أو صورة) ================= -->
         <div id="askScreen" class="sub-screen fade-in">
-            <button class="back-btn" onclick="closeScreen()">⬅ العودة للقائمة الرئيسية</button>
+            <button class="back-btn" onclick="goBackStep()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #f472b6;">🙋‍♂️ اسألني</h2>
             <p style="margin-top:-6px; margin-bottom:12px;">اكتب أي سؤال أو ارفع صورة لمسألة أو فقرة، وسأجيبك تفصيلياً مع مثال واضح.</p>
 
@@ -700,20 +775,62 @@
     </div>
 </div>
 
+<!-- نافذة نهاية الملزمة (للمعلم الخصوصي والبودكاست) -->
+<div id="finishModal" class="finish-modal-overlay">
+    <div class="finish-modal-box">
+        <div style="font-size: 46px; margin-bottom: 6px;">🎉✨</div>
+        <h2 style="color: #4ade80; margin-bottom: 6px;">أحسنت! أتممت الملزمة بنجاح</h2>
+        <p style="color: #e4e4e7; font-size: 14px; line-height: 1.8; margin: 10px 0;">
+            تم التطوير بواسطة: <b style="color:#38bdf8;">سيد كرار الغالبي</b><br>
+            <span style="color:#fbbf24; font-weight:bold;">🤲 لا تنسونا من صالح دعائكم</span><br>
+            ولا تنسوا متابعتنا على مواقع التواصل لدعمنا واستمرار التحديثات 😄
+        </p>
+        <div class="contact-links" style="margin-top: 14px;">
+            <a href="https://instagram.com/svbq" target="_blank" class="contact-btn btn-ig">📸 تابعني انستغرام</a>
+            <a href="https://wa.me/9647727076077" target="_blank" class="contact-btn btn-wa">💬 واتساب</a>
+        </div>
+        <button class="btn-main" style="margin-top: 14px; background: #27272a; border: 1px solid #3f3f46;" onclick="closeFinishModal()">إغلاق والعودة ✖️</button>
+    </div>
+</div>
+
 <script>
-    // إعداد محرك قراءة الـ PDF
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
-    // ================= رابط الوسيط الخلفي الآمن المحدّث (الإصدار 4) =================
     const BACKEND_URL = "https://script.google.com/macros/s/AKfycbyTvHx5x6Z8_4Yjx3Tw5IaucVSVKRWqsWuS1p1MsvHzVagphP6mRUIzfZNW5AionioB/exec";
 
     const MAX_GAME_QUESTIONS = 100;
     const NO_LATEX = " قواعد تنسيق صارمة: لا تستخدم رموز LaTeX أو علامة $ أو $$ نهائياً. اكتب المعادلات بصيغة نصية عادية واضحة مثل T(K) = t(C) + 273.";
 
     let studyText = "";
+    let studyFileKey = "";
     let tutorHistory = [];
-    let podcastHistory = [];
+    let podcastEpisodes = [];
+    let currentPodcastIndex = -1;
     let activeCode = "";
+    let activeScreenId = null;
+
+    // ================= النافذة المنبثقة الختامية =================
+    function showFinishModal() {
+        document.getElementById('finishModal').style.display = 'flex';
+        playSound('win');
+        triggerConfetti(true);
+    }
+    function closeFinishModal() {
+        document.getElementById('finishModal').style.display = 'none';
+    }
+
+    // ================= إدارة زر الرجوع في الهاتف (History API) =================
+    window.addEventListener("popstate", () => {
+        if (activeScreenId) {
+            closeScreenWithoutHistory();
+        }
+    });
+
+    function goBackStep() {
+        if (activeScreenId) {
+            window.history.back();
+        }
+    }
 
     // ================= إدارة معرّف الجهاز والتفعيل =================
     function getDeviceId() {
@@ -726,10 +843,17 @@
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
+        history.replaceState({ view: "root" }, "");
         const savedCode = localStorage.getItem("sf_sub_code");
         if (savedCode) {
             document.getElementById("activationCodeInput").value = savedCode;
             await verifySavedSession(savedCode);
+        }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && isPodcastPlaying) {
+            requestWakeLock();
         }
     });
 
@@ -744,11 +868,7 @@
         try {
             const res = await fetch(BACKEND_URL, {
                 method: "POST",
-                body: JSON.stringify({
-                    action: "verify",
-                    code: code,
-                    deviceId: getDeviceId()
-                })
+                body: JSON.stringify({ action: "verify", code: code, deviceId: getDeviceId() })
             });
             const data = await res.json();
             if (data.ok) {
@@ -786,11 +906,7 @@
         try {
             const res = await fetch(BACKEND_URL, {
                 method: "POST",
-                body: JSON.stringify({
-                    action: "verify",
-                    code: code,
-                    deviceId: getDeviceId()
-                })
+                body: JSON.stringify({ action: "verify", code: code, deviceId: getDeviceId() })
             });
             const data = await res.json();
 
@@ -836,9 +952,7 @@
 
     // ================= الاتصال الآمن عبر الوسيط الخلفي =================
     async function callGemini(contents, expectJson = false) {
-        if (!activeCode) {
-            throw new Error("يرجى تفعيل الاشتراك أولاً.");
-        }
+        if (!activeCode) throw new Error("يرجى تفعيل الاشتراك أولاً.");
 
         const response = await fetch(BACKEND_URL, {
             method: "POST",
@@ -852,7 +966,6 @@
         });
 
         const data = await response.json();
-
         if (!data.ok) {
             if (data.authError) {
                 localStorage.removeItem("sf_sub_code");
@@ -861,11 +974,9 @@
             }
             throw new Error(data.error || "حدث خطأ أثناء الاتصال بالذكاء الاصطناعي.");
         }
-
         return data.text;
     }
 
-    // ================= دوال التنظيف وتحويل الشرح لتنسيق نظيف 100% =================
     function cleanJSON(text) {
         let cleaned = text.replace(/```json/gi, '').replace(/```/g, '').trim();
         const startArr = cleaned.indexOf('[');
@@ -883,7 +994,6 @@
 
     function formatTutorOutput(rawText) {
         let text = (rawText || "").replace(/```(?:html|markdown|md)?/gi, '').replace(/```/g, '').trim();
-
         text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_, eq) => `\n<div class="math-box">${eq.trim()}</div>\n`);
         text = text.replace(/\$([^$\n]{1,90}?)\$/g, (_, eq) => `**${eq.trim()}**`);
         text = text.replace(/\\times/g, '×').replace(/\\div/g, '÷').replace(/\\Delta/g, 'Δ').replace(/\\circ/g, '°');
@@ -891,7 +1001,6 @@
         if (window.marked && typeof window.marked.parse === 'function') {
             return window.marked.parse(text, { breaks: true, gfm: true });
         }
-
         return text
             .replace(/^#### (.*$)/gim, '<h4>$1</h4>')
             .replace(/^### (.*$)/gim, '<h3>$1</h3>')
@@ -903,7 +1012,7 @@
             .replace(/\n/g, '<br>');
     }
 
-    // ================= محرك الصوت المشترك (للمعلم الخصوصي + البودكاست الدراسي) =================
+    // ================= محرك الصوت + Wake Lock + MediaSession للعمل بالخلفية =================
     let tutorSpeechRate = 1.0;
     let isSpeakingTutor = false;
     let autoSpeakTutor = false;
@@ -931,6 +1040,7 @@
         try {
             if ('wakeLock' in navigator && !wakeLockRef) {
                 wakeLockRef = await navigator.wakeLock.request('screen');
+                wakeLockRef.addEventListener('release', () => { wakeLockRef = null; });
             }
         } catch (e) {}
     }
@@ -939,6 +1049,20 @@
         if (wakeLockRef) {
             try { await wakeLockRef.release(); } catch (e) {}
             wakeLockRef = null;
+        }
+    }
+
+    function setupPodcastMediaSession(epNum) {
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: `StudyFlow - الحلقة #${epNum}`,
+                artist: 'البودكاست الدراسي',
+                album: 'منصة StudyFlow'
+            });
+            navigator.mediaSession.setActionHandler('play', () => { if (!isPodcastPlaying) togglePodcast(); });
+            navigator.mediaSession.setActionHandler('pause', () => { if (isPodcastPlaying) stopAllSpeech(); });
+            navigator.mediaSession.setActionHandler('nexttrack', () => nextPodcastEpisode());
+            navigator.mediaSession.setActionHandler('previoustrack', () => prevPodcastEpisode());
         }
     }
 
@@ -1118,7 +1242,6 @@
         }
     }
 
-    // ================= أدوات تحويل صفحات السكنر والصور لقراءة الذكاء الاصطناعي =================
     async function renderPdfPageToBase64(pdf, pageNum) {
         const page = await pdf.getPage(pageNum);
         const baseViewport = page.getViewport({ scale: 1 });
@@ -1136,8 +1259,7 @@
 
         await page.render({ canvasContext: ctx, viewport }).promise;
         const dataUrl = canvas.toDataURL('image/jpeg', 0.80);
-        canvas.width = 0;
-        canvas.height = 0;
+        canvas.width = 0; canvas.height = 0;
         return dataUrl.split(',')[1];
     }
 
@@ -1155,15 +1277,13 @@
                         h = Math.floor(h * ratio);
                     }
                     const canvas = document.createElement('canvas');
-                    canvas.width = w;
-                    canvas.height = h;
+                    canvas.width = w; canvas.height = h;
                     const ctx = canvas.getContext('2d');
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(0, 0, w, h);
                     ctx.drawImage(img, 0, 0, w, h);
                     const b64 = canvas.toDataURL('image/jpeg', 0.82).split(',')[1];
-                    canvas.width = 0;
-                    canvas.height = 0;
+                    canvas.width = 0; canvas.height = 0;
                     resolve(b64);
                 };
                 img.onerror = reject;
@@ -1175,18 +1295,12 @@
     }
 
     async function ocrImageBatch(base64List) {
-        const parts = [
-            {
-                text: "اقرأ واستخرج كل النص والمعلومات والمعادلات الموجودة في هذه الصفحات المصوّرة بدقة تامة وبنفس التسلسل (عربي أو إنجليزي). اكتب النص المستخرج مباشرة بدون أي مقدمات أو تعليقات من عندك." + NO_LATEX
-            }
-        ];
-        base64List.forEach(b64 => {
-            parts.push({ inlineData: { mimeType: "image/jpeg", data: b64 } });
-        });
+        const parts = [{ text: "اقرأ واستخرج كل النص والمعلومات والمعادلات الموجودة في هذه الصفحات المصوّرة بدقة تامة وبنفس التسلسل (عربي أو إنجليزي). اكتب النص المستخرج مباشرة بدون أي مقدمات أو تعليقات من عندك." + NO_LATEX }];
+        base64List.forEach(b64 => parts.push({ inlineData: { mimeType: "image/jpeg", data: b64 } }));
         return await callGemini([{ role: "user", parts }], false);
     }
 
-    // ================= 2. قراءة المادة (نصي + سكنر مصوّر + صور مباشرة) =================
+    // ================= 2. قراءة المادة =================
     async function loadStudyMaterial() {
         const fileInput = document.getElementById('studyPdfInput');
         if (!fileInput.files.length) {
@@ -1208,18 +1322,17 @@
 
             if (files[0].type.startsWith('image/')) {
                 const imgFiles = files.filter(f => f.type.startsWith('image/'));
-                const batchSize = 1;
-                for (let i = 0; i < imgFiles.length; i += batchSize) {
-                    const chunk = imgFiles.slice(i, i + batchSize);
-                    const endIdx = Math.min(i + batchSize, imgFiles.length);
-                    progress.innerText = `🔍 جاري قراءة الصور بالذكاء الاصطناعي (${endIdx} / ${imgFiles.length})...`;
-                    const b64List = await Promise.all(chunk.map(imageFileToBase64));
-                    const ocrText = await ocrImageBatch(b64List);
+                for (let i = 0; i < imgFiles.length; i++) {
+                    progress.innerText = `🔍 جاري قراءة الصور بالذكاء الاصطناعي (${i + 1} / ${imgFiles.length})...`;
+                    const b64 = await imageFileToBase64(imgFiles[i]);
+                    const ocrText = await ocrImageBatch([b64]);
                     extracted += ocrText + "\n\n";
                 }
                 displayTitle = `🖼️ ${imgFiles.length} صورة دراسية`;
+                studyFileKey = "sf_pod_imgs_" + imgFiles.length;
             } else {
                 const file = files[0];
+                studyFileKey = "sf_pod_" + file.name.replace(/\s+/g, "_") + "_" + file.size;
                 const arrayBuffer = await file.arrayBuffer();
                 const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
                 const totalPages = pdf.numPages;
@@ -1231,12 +1344,8 @@
                     const page = await pdf.getPage(i);
                     const textContent = await page.getTextContent();
                     const txt = textContent.items.map(item => item.str).join(" ").replace(/\s+/g, " ").trim();
-
-                    if (txt.length >= 45) {
-                        pageTexts[i] = txt;
-                    } else {
-                        scannedPages.push(i);
-                    }
+                    if (txt.length >= 45) pageTexts[i] = txt;
+                    else scannedPages.push(i);
                 }
 
                 if (scannedPages.length > 0) {
@@ -1254,19 +1363,10 @@
                         scannedPages.length = 25;
                     }
 
-                    const batchSize = 1;
-                    for (let i = 0; i < scannedPages.length; i += batchSize) {
-                        const batchNums = scannedPages.slice(i, i + batchSize);
-                        const doneCount = Math.min(i + batchSize, scannedPages.length);
-                        progress.innerText = `🔍 تم اكتشاف صفحات سكنر مصوّرة... جاري قراءتها بالذكاء الاصطناعي (${doneCount} / ${scannedPages.length})`;
-
-                        const b64List = [];
-                        for (const pNum of batchNums) {
-                            b64List.push(await renderPdfPageToBase64(pdf, pNum));
-                        }
-
-                        const ocrText = await ocrImageBatch(b64List);
-                        pageTexts[batchNums[0]] = ocrText;
+                    for (let i = 0; i < scannedPages.length; i++) {
+                        progress.innerText = `🔍 تم اكتشاف صفحات سكنر... جاري قراءتها (${i + 1} / ${scannedPages.length})`;
+                        const b64 = await renderPdfPageToBase64(pdf, scannedPages[i]);
+                        pageTexts[scannedPages[i]] = await ocrImageBatch([b64]);
                     }
                 }
 
@@ -1283,6 +1383,7 @@
 
             studyText = extracted.substring(0, 18000);
             resetAllSessions();
+            loadSavedPodcastProgress();
 
             document.getElementById('activeFileName').innerText = displayTitle;
             document.getElementById('setupView').style.display = 'none';
@@ -1299,8 +1400,10 @@
     function resetAllSessions() {
         stopAllSpeech();
         tutorHistory = [];
-        podcastHistory = [];
+        podcastEpisodes = [];
+        currentPodcastIndex = -1;
         mcqPool = [];
+        usedMcqQuestions = [];
         tfPool = [];
         document.getElementById('res_tutor').innerHTML = '';
         document.getElementById('res_podcast').innerHTML = '';
@@ -1319,7 +1422,7 @@
         }
     }
 
-    // ================= التنقل بين الشاشات =================
+    // ================= التنقل بين الشاشات مع دعم زر الرجوع في الهاتف =================
     function hideAllSubScreens() {
         stopAllSpeech();
         ['tutorScreen', 'podcastScreen', 'mcqScreen', 'tfScreen', 'qaScreen', 'askScreen'].forEach(id => {
@@ -1328,18 +1431,22 @@
     }
 
     function openScreen(screenId) {
+        activeScreenId = screenId;
+        history.pushState({ view: screenId }, "");
         document.getElementById('menuView').style.display = 'none';
         hideAllSubScreens();
         document.getElementById(screenId).style.display = 'block';
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
         if (screenId === 'tutorScreen' && tutorHistory.length === 0) startTutor();
+        else if (screenId === 'podcastScreen') renderCurrentPodcastEpisodeUI();
         else if (screenId === 'mcqScreen') initMcqGame(false);
         else if (screenId === 'tfScreen') initTfGame(false);
         else if (screenId === 'qaScreen') fetchQaQuestion();
     }
 
-    function closeScreen() {
+    function closeScreenWithoutHistory() {
+        activeScreenId = null;
         stopAllSpeech();
         hideAllSubScreens();
         document.getElementById('menuView').style.display = 'block';
@@ -1359,15 +1466,18 @@
                 `أنت المعلم الخصوصي الذكي.\n` +
                 `القواعد:\n` +
                 `1. ابدأ بالترحيب: "مرحباً طالبي العزيز، معك مرافقك الخصوصي سيد كرار الغالبي، لنبدأ بالدراسة معاً."\n` +
-                `2. اشرح **الجزء الأول فقط** من المادة (موضوع واحد أو فكرتين مترابطتين) ولا تسرد كل الفصل دفعة واحدة حتى لا يمل الطالب.\n` +
-                `3. نظّم الشرح باستخدام Markdown نظيف: عناوين (###)، نقاط مرتبة (-)، خط عريض للمصطلحات المهمة (**كلمة**)، وفقرات قصيرة مع سطر فارغ بين كل فقرة.\n` +
+                `2. اشرح **الجزء الأول فقط** من المادة (موضوع واحد أو فكرتين مترابطتين).\n` +
+                `3. نظّم الشرح باستخدام Markdown نظيف: عناوين (###)، نقاط مرتبة (-)، خط عريض (**كلمة**)، وفقرات قصيرة.\n` +
                 `4. استخدم لغة عربية فصحى واضحة وسلسة.\n` +
-                `5. اختم بسؤال بسيط للتأكد من فهم الطالب قبل الانتقال للجزء التالي.\n` + NO_LATEX;
+                `5. اختم بسؤال بسيط للتأكد من فهم الطالب قبل الانتقال للجزء التالي.\n` +
+                `6. إذا كانت الملزمة قصيرة وانتهت جميع مواضيعها بالكامل، اكتب عبارة: [انتهت جميع مواضيع المادة] في آخر السطر.\n` + NO_LATEX;
 
             const reply = await callGemini([{ role: "user", parts: [{ text: prompt }] }]);
             tutorHistory.push({ role: "model", text: reply });
             loader.style.display = 'none';
-            renderTutorBox(formatTutorOutput(reply));
+            const cleanedDisplay = reply.replace('[انتهت جميع مواضيع المادة]', '').trim();
+            renderTutorBox(formatTutorOutput(cleanedDisplay));
+            if (reply.includes('[انتهت جميع مواضيع المادة]')) showFinishModal();
         } catch (err) {
             loader.innerText = '❌ ' + err.message;
         }
@@ -1397,10 +1507,7 @@
             </div>
         `;
         window.scrollTo({ top: 0, behavior: 'smooth' });
-
-        if (autoSpeakTutor) {
-            setTimeout(() => playTutorCurrentText(), 250);
-        }
+        if (autoSpeakTutor) setTimeout(() => playTutorCurrentText(), 250);
     }
 
     function sendTutorCustom() {
@@ -1424,33 +1531,78 @@
             contents.push({
                 role: "user",
                 parts: [{
-                    text: `رد الطالب: "${userReply}".\nادخل في الشرح مباشرة بدون مقدمات، اشرح نقطة واحدة بوضوح باستخدام عناوين ونقاط وفقرات قصيرة مرتبة بصيغة Markdown ولغة عربية فصحى واضحة وسلسة.` + NO_LATEX
+                    text: `رد الطالب: "${userReply}".\nادخل في الشرح مباشرة بدون مقدمات، اشرح نقطة واحدة بوضوح باستخدام عناوين ونقاط وفقرات قصيرة مرتبة بصيغة Markdown ولغة عربية فصحى واضحة وسلسة. إذا انتهت جميع مواضيع الملزمة بالكامل، اكتب عبارة: [انتهت جميع مواضيع المادة] في آخر السطر.` + NO_LATEX
                 }]
             });
 
             const reply = await callGemini(contents);
             tutorHistory.push({ role: "model", text: reply });
             loader.style.display = 'none';
-            renderTutorBox(formatTutorOutput(reply));
+            const cleanedDisplay = reply.replace('[انتهت جميع مواضيع المادة]', '').trim();
+            renderTutorBox(formatTutorOutput(cleanedDisplay));
+            if (reply.includes('[انتهت جميع مواضيع المادة]')) showFinishModal();
         } catch (err) {
             loader.innerText = '❌ ' + err.message;
         }
     }
 
-    // ================= 4. البودكاست الدراسي (شرح صوتي مستمر بالترتيب مع مثال) =================
+    // ================= 4. البودكاست الدراسي (حفظ التقدم + أزرار التالي/السابق + بدون مقدمة في الحلقات التالية) =================
+    function savePodcastProgress() {
+        if (!studyFileKey) return;
+        try {
+            localStorage.setItem(studyFileKey, JSON.stringify({
+                episodes: podcastEpisodes,
+                index: currentPodcastIndex
+            }));
+        } catch (e) {}
+    }
+
+    function loadSavedPodcastProgress() {
+        if (!studyFileKey) return;
+        try {
+            const raw = localStorage.getItem(studyFileKey);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.episodes) && parsed.episodes.length > 0) {
+                podcastEpisodes = parsed.episodes;
+                currentPodcastIndex = Math.min(parsed.index ?? 0, podcastEpisodes.length - 1);
+            }
+        } catch (e) {}
+    }
+
     function updatePodcastUI(playing, statusText) {
         const btn = document.getElementById('btnTogglePodcast');
         const box = document.getElementById('podcastStatusBox');
+        const prevBtn = document.getElementById('btnPodcastPrev');
         if (btn) {
             if (playing) {
                 btn.innerText = '⏹️ إيقاف البودكاست';
                 btn.style.background = '#dc2626';
             } else {
-                btn.innerText = '▶️ بدء البودكاست';
+                btn.innerText = podcastEpisodes.length > 0 ? '▶️ متابعة البودكاست' : '▶️ بدء البودكاست';
                 btn.style.background = 'linear-gradient(135deg, #4f46e5, #7c3aed)';
             }
         }
         if (box && statusText) box.innerText = statusText;
+        if (prevBtn) prevBtn.disabled = currentPodcastIndex <= 0;
+    }
+
+    function renderCurrentPodcastEpisodeUI() {
+        const container = document.getElementById('res_podcast');
+        if (currentPodcastIndex < 0 || currentPodcastIndex >= podcastEpisodes.length) {
+            container.innerHTML = '';
+            updatePodcastUI(isPodcastPlaying, "الحالة: جاهز للبدء من الحلقة #1");
+            return;
+        }
+        const reply = podcastEpisodes[currentPodcastIndex];
+        const cleanedDisplay = reply.replace('[انتهت جميع مواضيع المادة]', '').trim();
+        container.innerHTML = `
+            <div class="card fade-in" style="border-right-color: #7c3aed;">
+                <div style="color:#a78bfa; font-weight:bold; font-size:13px; margin-bottom:8px;">🎙️ الحلقة #${currentPodcastIndex + 1}</div>
+                <div class="tutor-content" id="podcastCurrentText">${formatTutorOutput(cleanedDisplay)}</div>
+            </div>
+        `;
+        updatePodcastUI(isPodcastPlaying, `الحلقة المحفوظة: #${currentPodcastIndex + 1} — اضغط تشغيل أو التالي`);
     }
 
     async function togglePodcast() {
@@ -1465,23 +1617,47 @@
 
         isPodcastPlaying = true;
         requestWakeLock();
-        updatePodcastUI(true, "🎧 البودكاست يعمل الآن...");
 
-        if (podcastHistory.length === 0) {
-            await fetchNextPodcastEpisode(true);
+        if (currentPodcastIndex >= 0 && currentPodcastIndex < podcastEpisodes.length) {
+            playPodcastCurrentEpisode();
         } else {
+            await fetchNextPodcastEpisode(true);
+        }
+    }
+
+    async function prevPodcastEpisode() {
+        if (currentPodcastIndex <= 0) return;
+        currentPodcastIndex--;
+        savePodcastProgress();
+        renderCurrentPodcastEpisodeUI();
+        if (isPodcastPlaying) {
             playPodcastCurrentEpisode();
         }
     }
 
-    async function fetchNextPodcastEpisode(isFirst = false) {
-        if (!isPodcastPlaying) return;
+    async function nextPodcastEpisode() {
+        if (currentPodcastIndex + 1 < podcastEpisodes.length) {
+            currentPodcastIndex++;
+            savePodcastProgress();
+            renderCurrentPodcastEpisodeUI();
+            if (isPodcastPlaying) {
+                playPodcastCurrentEpisode();
+            }
+        } else {
+            const wasPlaying = isPodcastPlaying;
+            isPodcastPlaying = true;
+            requestWakeLock();
+            await fetchNextPodcastEpisode(podcastEpisodes.length === 0, wasPlaying);
+        }
+    }
+
+    async function fetchNextPodcastEpisode(isFirst = false, autoPlay = true) {
         const loader = document.getElementById('load_podcast');
         loader.style.display = 'block';
         loader.innerText = isFirst
             ? '⏳ جاري تحضير الحلقة الأولى مع مثال...'
-            : '🎧 جاري تحضير الموضوع التالي تلقائياً...';
-        updatePodcastUI(true, "⏳ جاري إعداد الشرح التالي...");
+            : '🎧 جاري تحضير الحلقة التالية تلقائياً...';
+        updatePodcastUI(autoPlay, "⏳ جاري إعداد الشرح التالي...");
 
         try {
             const contents = [
@@ -1489,11 +1665,11 @@
                 { role: "model", parts: [{ text: "فهمت، سأشرح المادة موضوعاً تلو الآخر بالترتيب بأسلوب سردي ممتع مع مثال لكل موضوع." }] }
             ];
 
-            podcastHistory.slice(-4).forEach(m => contents.push({ role: m.role, parts: [{ text: m.text }] }));
+            podcastEpisodes.slice(-4).forEach(text => contents.push({ role: "model", parts: [{ text }] }));
 
             const instruction = isFirst
-                ? "ابدأ الحلقة الأولى من البودكاست: رحّب بالمستمع بإيجاز شديد، ثم اشرح **أول موضوع** في المادة بالتفصيل بأسلوب سردي واضح ومناسب للاستماع الصوتي، مع ذكر **مثال عملي مبسط** لتوضيحه. لا تطرح أسئلة في النهاية ولا تقل اضغط التالي."
-                : "انتقل مباشرة إلى **الموضوع التالي** بالترتيب في المادة واشرحه بالتفصيل بأسلوب سردي سلس مناسب للاستماع الصوتي، مع ذكر **مثال عملي مبسط**. إذا انتهت جميع مواضيع المادة بالكامل، اكتب عبارة: [انتهت جميع مواضيع المادة] في نهاية الرد.";
+                ? "ابدأ الحلقة الأولى من البودكاست: رحّب بالمستمع بإيجاز شديد، ثم اشرح **أول موضوع** في المادة بالتفصيل بأسلوب سردي واضح ومناسب للاستماع الصوتي، مع ذكر **مثال عملي مبسط**."
+                : "أمر صارم: لا ترحّب ولا تقل 'أهلاً بكم' ولا 'في هذه الحلقة' أو أي مقدمة نهائياً. ادخل مباشرة في شرح **الموضوع التالي** بالترتيب في المادة بالتفصيل وبأسلوب سردي سلس مع ذكر **مثال عملي مبسط**. إذا انتهت جميع مواضيع المادة بالكامل، اكتب عبارة: [انتهت جميع مواضيع المادة] في نهاية الرد.";
 
             contents.push({
                 role: "user",
@@ -1501,23 +1677,22 @@
             });
 
             const reply = await callGemini(contents);
-            if (!isPodcastPlaying) return;
-
-            podcastHistory.push({ role: "model", text: reply });
+            podcastEpisodes.push(reply);
+            currentPodcastIndex = podcastEpisodes.length - 1;
+            savePodcastProgress();
             loader.style.display = 'none';
 
-            const episodeNum = podcastHistory.length;
-            const cleanedDisplay = reply.replace('[انتهت جميع مواضيع المادة]', '').trim();
-            document.getElementById('res_podcast').innerHTML = `
-                <div class="card fade-in" style="border-right-color: #7c3aed;">
-                    <div style="color:#a78bfa; font-weight:bold; font-size:13px; margin-bottom:8px;">🎙️ الحلقة #${episodeNum}</div>
-                    <div class="tutor-content" id="podcastCurrentText">${formatTutorOutput(cleanedDisplay)}</div>
-                </div>
-            `;
+            renderCurrentPodcastEpisodeUI();
             window.scrollTo({ top: 0, behavior: 'smooth' });
 
             const isFinished = reply.includes('[انتهت جميع مواضيع المادة]');
-            playPodcastCurrentEpisode(isFinished);
+            if (autoPlay && isPodcastPlaying) {
+                playPodcastCurrentEpisode(isFinished);
+            } else {
+                isPodcastPlaying = false;
+                updatePodcastUI(false, `تم تجهيز الحلقة #${currentPodcastIndex + 1}`);
+                if (isFinished) showFinishModal();
+            }
         } catch (err) {
             loader.innerText = '❌ ' + err.message;
             updatePodcastUI(false, "تعذر تشغيل الحلقة، حاول مجدداً");
@@ -1534,6 +1709,7 @@
         if (!cleanText) return;
 
         window.speechSynthesis.cancel();
+        setupPodcastMediaSession(currentPodcastIndex + 1);
         const utterance = new SpeechSynthesisUtterance(cleanText);
         utterance.lang = 'ar-SA';
         utterance.rate = tutorSpeechRate;
@@ -1541,7 +1717,7 @@
         if (bestVoice) utterance.voice = bestVoice;
 
         utterance.onstart = () => {
-            updatePodcastUI(true, `🎧 جاري قراءة الحلقة #${podcastHistory.length}...`);
+            updatePodcastUI(true, `🎧 جاري تشغيل الحلقة #${currentPodcastIndex + 1} (الشاشة ستبقى نشطة)`);
         };
 
         utterance.onend = () => {
@@ -1550,11 +1726,11 @@
                 isPodcastPlaying = false;
                 releaseWakeLock();
                 updatePodcastUI(false, "✅ اكتملت جميع مواضيع المادة!");
-                triggerConfetti(false);
+                showFinishModal();
                 return;
             }
             setTimeout(() => {
-                if (isPodcastPlaying) fetchNextPodcastEpisode(false);
+                if (isPodcastPlaying) nextPodcastEpisode();
             }, 1500);
         };
 
@@ -1569,19 +1745,21 @@
         window.speechSynthesis.speak(utterance);
     }
 
-    // ================= 5. لعبة MCQ =================
-    let mcqPool = [], currentMcqIndex = 0, mcqScore = 0, mcqCurrentCorrect = null, isFetchingMcq = false;
+    // ================= 5. لعبة MCQ (مع منع تكرار الأسئلة عند كل جولة/إعادة) =================
+    let mcqPool = [], usedMcqQuestions = [], currentMcqIndex = 0, mcqScore = 0, mcqCurrentCorrect = null, isFetchingMcq = false;
 
     async function initMcqGame(forceNew = false) {
         document.getElementById('mcqGameArea').style.display = 'none';
-        if (forceNew) mcqPool = [];
+        if (forceNew) {
+            mcqPool = [];
+        }
 
         if (mcqPool.length > 0) {
             startMcqGameplay();
         } else {
             const loader = document.getElementById('load_mcq');
             loader.style.display = 'block';
-            loader.innerText = '⏳ جاري تجهيز أول 8 أسئلة...';
+            loader.innerText = '⏳ جاري تجهيز أسئلة جديدة ومختلفة...';
             await fetchMoreMcq();
             loader.style.display = 'none';
             if (mcqPool.length > 0) startMcqGameplay();
@@ -1593,10 +1771,20 @@
         if (isFetchingMcq) return;
         isFetchingMcq = true;
         try {
-            const prompt = `نص المادة:\n${studyText}\n\nاستخرج 8 أسئلة خيارات متعددة (MCQ) من فقرات متنوعة وعشوائية لتجنب التكرار. الرد مصفوفة JSON حصراً بهذا الشكل: [{"question": "...", "options": ["خيار1", "خيار2", "خيار3", "خيار4"], "correctAnswer": "الخيار الصحيح مطابقاً تماماً لأحد الخيارات"}]` + NO_LATEX;
+            const avoidList = usedMcqQuestions.slice(-25).join(" | ");
+            const avoidInstruction = avoidList
+                ? `\nتحذير صارم: يُمنع منعاً باتاً تكرار أو إعادة صياغة أي من الأسئلة السابقة التالية، واختر فقرات وأفكاراً جديدة تماماً من المادة:\n[${avoidList}]\n`
+                : '';
+
+            const prompt = `نص المادة:\n${studyText}\n${avoidInstruction}\nاستخرج 8 أسئلة خيارات متعددة (MCQ) جديدة ومبتكرة. الرد مصفوفة JSON حصراً بهذا الشكل: [{"question": "...", "options": ["خيار1", "خيار2", "خيار3", "خيار4"], "correctAnswer": "الخيار الصحيح مطابقاً تماماً لأحد الخيارات"}]` + NO_LATEX;
+
             const text = await callGemini([{ role: "user", parts: [{ text: prompt }] }], true);
             const data = cleanJSON(text);
-            if (Array.isArray(data) && data.length > 0) mcqPool = mcqPool.concat(data);
+            if (Array.isArray(data) && data.length > 0) {
+                const uniqueNew = data.filter(q => !usedMcqQuestions.includes(q.question.trim()));
+                uniqueNew.forEach(q => usedMcqQuestions.push(q.question.trim()));
+                mcqPool = mcqPool.concat(uniqueNew.length > 0 ? uniqueNew : data);
+            }
         } catch (e) { console.error(e); }
         isFetchingMcq = false;
     }
@@ -1675,9 +1863,8 @@
         document.getElementById('tfGameArea').style.display = 'none';
         if (forceNew) tfPool = [];
 
-        if (tfPool.length > 0) {
-            startTfGameplay();
-        } else {
+        if (tfPool.length > 0) startTfGameplay();
+        else {
             const loader = document.getElementById('load_tf');
             loader.style.display = 'block';
             loader.innerText = '⏳ جاري تجهيز أول 8 أسئلة...';
@@ -1718,9 +1905,7 @@
             } else { endTfGame(); return; }
         }
 
-        if (tfPool.length - currentTfIndex <= 4 && tfPool.length < MAX_GAME_QUESTIONS) {
-            fetchMoreTf();
-        }
+        if (tfPool.length - currentTfIndex <= 4 && tfPool.length < MAX_GAME_QUESTIONS) fetchMoreTf();
 
         const q = tfPool[currentTfIndex];
         tfCurrentCorrect = q.correctAnswer;
@@ -1817,7 +2002,7 @@
         }
     }
 
-    // ================= 8. ميزة اسألني (سؤال نصي أو صورة) =================
+    // ================= 8. ميزة اسألني =================
     let askImageBase64 = null;
 
     async function handleAskImageSelected(input) {
@@ -1867,9 +2052,7 @@
                 `أجب إجابة **تفصيلية، واضحة، ومنظمة** بصيغة Markdown (عناوين ### ونقاط - وخط عريض للمصطلحات)، مع ضرورة تقديم **مثال عملي أو تطبيقي واضح** في النهاية. استخدم لغة عربية فصحى سلسة.` + NO_LATEX;
 
             const parts = [{ text: promptText }];
-            if (askImageBase64) {
-                parts.push({ inlineData: { mimeType: "image/jpeg", data: askImageBase64 } });
-            }
+            if (askImageBase64) parts.push({ inlineData: { mimeType: "image/jpeg", data: askImageBase64 } });
 
             const reply = await callGemini([{ role: "user", parts }], false);
             loader.style.display = 'none';
@@ -1887,7 +2070,6 @@
         }
     }
 
-    // ================= تفعيل الـ Service Worker لتحويل الموقع إلى تطبيق PWA =================
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('./sw.js').catch(() => {});
