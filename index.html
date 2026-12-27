@@ -806,7 +806,7 @@
 <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
-    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbyTvHx5x6Z8_4Yjx3Tw5IaucVSVKRWqsWuS1p1MsvHzVagphP6mRUIzfZNW5AionioB/exec";
+    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbwzJyLyt8X-XdegvZ95-3ymMbj_HANkyMw40OjQABRuboybde89GfM6CSLXZtrZHb5i/exec";
 
     const MAX_GAME_QUESTIONS = 100;
     const NO_LATEX = " قواعد تنسيق صارمة: لا تستخدم رموز LaTeX أو علامة $ أو $$ نهائياً. اكتب المعادلات بصيغة نصية عادية واضحة مثل T(K) = t(C) + 273.";
@@ -815,7 +815,7 @@
     let studyFileKey = "";
     let tutorHistory = [];
     let podcastEpisodes = [];
-    let podcastAudioCache = {}; // تخزين روابط الصوت المولّدة لكل حلقة لتجنب إعادة الطلب
+    let podcastAudioCache = {};
     let currentPodcastIndex = -1;
     let activeCode = "";
     let activeScreenId = null;
@@ -1005,7 +1005,7 @@
     }
 
     // تحويل صوت PCM خام (L16) قادم من Gemini TTS إلى ملف WAV قياسي يعمل على الآيفون والأندرويد
-    function pcmBase64ToWavUrl(base64, mimeType = "audio/L16;rate=24000") {
+    function pcmBase64ToWavUrl(base64, mimeType = "audio/wav") {
         const binaryString = atob(base64);
         const len = binaryString.length;
         const pcmBytes = new Uint8Array(len);
