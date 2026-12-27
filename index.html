@@ -636,11 +636,11 @@
             <div id="res_tutor"></div>
         </div>
 
-        <!-- ================= 4. شاشة البودكاست الدراسي (صوت حقيقي يعمل في الخلفية وعند قفل الشاشة) ================= -->
+        <!-- ================= 4. شاشة البودكاست الدراسي (صوت فتاة حيوي يعمل بالخلفية مع تحميل مسبق) ================= -->
         <div id="podcastScreen" class="sub-screen fade-in">
             <button class="back-btn" onclick="goBackStep()">⬅ العودة للقائمة الرئيسية</button>
             <h2 style="color: #a78bfa;">🎧 البودكاست الدراسي</h2>
-            <p style="margin-top:-6px; margin-bottom:12px;">يعمل الآن بملف صوتي حقيقي يستمر حتى عند قفل الشاشة أو الخروج من التطبيق.</p>
+            <p style="margin-top:-6px; margin-bottom:12px;">يعمل بصوت حيوي وتفاعلي ويستمر عند قفل الشاشة، ويجهّز الحلقة التالية تلقائياً في الخلفية.</p>
 
             <div class="podcast-status" id="podcastStatusBox">
                 الحالة: جاهز للتشغيل
@@ -810,6 +810,7 @@
 
     const MAX_GAME_QUESTIONS = 100;
     const NO_LATEX = " قواعد تنسيق صارمة: لا تستخدم رموز LaTeX أو علامة $ أو $$ نهائياً. اكتب المعادلات بصيغة نصية عادية واضحة مثل T(K) = t(C) + 273.";
+    const PODCAST_STYLE = " اجعل أسلوب الكلام حيويّاً وتفاعليّاً ومليئاً بالحماس والنشاط كأنك مذيعة بودكاست شابة تتحدث مع صديقها، استخدم جُملاً قصيرة، وأسئلة تشويقية (مثل: هل تتخيل ذلك؟)، وعلامات تعجب (!) في مكانها المناسب لإضافة نبرة طبيعية وحماسية تبعد الملل والنعاس.";
 
     let studyText = "";
     let studyFileKey = "";
@@ -817,6 +818,7 @@
     let podcastEpisodes = [];
     let podcastAudioCache = {};
     let currentPodcastIndex = -1;
+    let isPreloadingNextPodcast = false;
     let activeCode = "";
     let activeScreenId = null;
 
@@ -1004,7 +1006,7 @@
         return data; // { audioBase64, mimeType }
     }
 
-    // تحويل صوت PCM خام (L16) قادم من Gemini TTS إلى ملف WAV قياسي يعمل على الآيفون والأندرويد
+    // تحويل صوت PCM خام (L16) أو WAV قادم من Gemini TTS إلى رابط تشغيل مباشر
     function pcmBase64ToWavUrl(base64, mimeType = "audio/wav") {
         const binaryString = atob(base64);
         const len = binaryString.length;
@@ -1013,7 +1015,6 @@
             pcmBytes[i] = binaryString.charCodeAt(i);
         }
 
-        // إذا كان الصوت جاهزاً بصيغة MP3 أو WAV لا نحتاج لإضافة ترويسة
         if (/mp3|mpeg|wav|ogg/i.test(mimeType)) {
             const blob = new Blob([pcmBytes], { type: mimeType });
             return URL.createObjectURL(blob);
@@ -1161,16 +1162,14 @@
             }
             setTimeout(() => {
                 if (isPodcastPlaying) nextPodcastEpisode();
-            }, 800);
+            }, 600);
         });
     }
 
     function stopAllSpeech() {
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         const audio = document.getElementById('podcastAudio');
-        if (audio) {
-            audio.pause();
-        }
+        if (audio) audio.pause();
         isSpeakingTutor = false;
         autoSpeakTutor = false;
         isPodcastPlaying = false;
@@ -1507,6 +1506,7 @@
         podcastEpisodes = [];
         podcastAudioCache = {};
         currentPodcastIndex = -1;
+        isPreloadingNextPodcast = false;
         mcqPool = [];
         usedMcqQuestions = [];
         tfPool = [];
@@ -1656,7 +1656,7 @@
         }
     }
 
-    // ================= 4. البودكاست الدراسي (صوت حقيقي WAV عبر <audio> يعمل بالخلفية) =================
+    // ================= 4. البودكاست الدراسي (صوت فتاة حيوي + تحميل مسبق في الخلفية) =================
     function savePodcastProgress() {
         if (!studyFileKey) return;
         try {
@@ -1764,19 +1764,19 @@
 
         try {
             const contents = [
-                { role: "user", parts: [{ text: "أنت مقدّم بودكاست دراسي صوتي. هذه هي المادة:\n" + studyText }] },
-                { role: "model", parts: [{ text: "فهمت، سأشرح المادة موضوعاً تلو الآخر بالترتيب بأسلوب سردي ممتع مع مثال لكل موضوع." }] }
+                { role: "user", parts: [{ text: "أنت مقدّمة بودكاست دراسي صوتي حماسية وتفاعلية. هذه هي المادة:\n" + studyText }] },
+                { role: "model", parts: [{ text: "فهمت، سأشرح المادة موضوعاً تلو الآخر بالترتيب بأسلوب سردي ممتع وحماسي مع مثال لكل موضوع." }] }
             ];
 
             podcastEpisodes.slice(-4).forEach(text => contents.push({ role: "model", parts: [{ text }] }));
 
             const instruction = isFirst
-                ? "ابدأ الحلقة الأولى من البودكاست: رحّب بالمستمع بإيجاز شديد، ثم اشرح **أول موضوع** في المادة بالتفصيل بأسلوب سردي واضح ومناسب للاستماع الصوتي، مع ذكر **مثال عملي مبسط**."
-                : "أمر صارم: لا ترحّب ولا تقل 'أهلاً بكم' ولا 'في هذه الحلقة' أو أي مقدمة نهائياً. ادخل مباشرة في شرح **الموضوع التالي** بالترتيب في المادة بالتفصيل وبأسلوب سردي سلس مع ذكر **مثال عملي مبسط**. إذا انتهت جميع مواضيع المادة بالكامل، اكتب عبارة: [انتهت جميع مواضيع المادة] في نهاية الرد.";
+                ? "ابدئي الحلقة الأولى من البودكاست: رحّبي بالمستمع بحماس وإيجاز شديد، ثم اشرحي **أول موضوع** في المادة بالتفصيل وبأسلوب مشوّق مع ذكر **مثال عملي مبسط**."
+                : "أمر صارم: لا ترحّبي ولا تقولي 'أهلاً بكم' ولا 'في هذه الحلقة' أو أي مقدمة نهائياً. ادخلي مباشرة في شرح **الموضوع التالي** بالترتيب في المادة بالتفصيل مع ذكر **مثال عملي مبسط**. إذا انتهت جميع مواضيع المادة بالكامل، اكتبي عبارة: [انتهت جميع مواضيع المادة] في نهاية الرد.";
 
             contents.push({
                 role: "user",
-                parts: [{ text: instruction + " استخدم لغة عربية فصحى سلسة بدون رموز مزعجة." + NO_LATEX }]
+                parts: [{ text: instruction + PODCAST_STYLE + " استخدمي لغة عربية فصحى سلسة بدون رموز مزعجة." + NO_LATEX }]
             });
 
             const reply = await callGemini(contents);
@@ -1795,6 +1795,45 @@
             loader.innerText = '❌ ' + err.message;
             updatePodcastUI(false, "تعذر تجهيز الحلقة، حاول مجدداً");
             isPodcastPlaying = false;
+        }
+    }
+
+    async function preloadNextPodcastEpisode() {
+        const nextIdx = currentPodcastIndex + 1;
+        if (isPreloadingNextPodcast || podcastAudioCache[nextIdx]) return;
+        const currText = podcastEpisodes[currentPodcastIndex] || "";
+        if (currText.includes('[انتهت جميع مواضيع المادة]')) return;
+
+        isPreloadingNextPodcast = true;
+        try {
+            if (nextIdx >= podcastEpisodes.length) {
+                const contents = [
+                    { role: "user", parts: [{ text: "أنت مقدّمة بودكاست دراسي صوتي حماسية وتفاعلية. هذه هي المادة:\n" + studyText }] },
+                    { role: "model", parts: [{ text: "فهمت، سأشرح المادة موضوعاً تلو الآخر بالترتيب بأسلوب سردي ممتع وحماسي مع مثال لكل موضوع." }] }
+                ];
+                podcastEpisodes.slice(-4).forEach(text => contents.push({ role: "model", parts: [{ text }] }));
+                contents.push({
+                    role: "user",
+                    parts: [{
+                        text: "أمر صارم: لا ترحّبي ولا تقولي 'أهلاً بكم' ولا 'في هذه الحلقة' أو أي مقدمة نهائياً. ادخلي مباشرة في شرح **الموضوع التالي** بالترتيب في المادة بالتفصيل مع ذكر **مثال عملي مبسط**. إذا انتهت جميع مواضيع المادة بالكامل، اكتبي عبارة: [انتهت جميع مواضيع المادة] في نهاية الرد." + PODCAST_STYLE + " استخدمي لغة عربية فصحى سلسة بدون رموز مزعجة." + NO_LATEX
+                    }]
+                });
+
+                const reply = await callGemini(contents);
+                podcastEpisodes.push(reply);
+                savePodcastProgress();
+            }
+
+            const rawNext = podcastEpisodes[nextIdx];
+            if (rawNext && !podcastAudioCache[nextIdx]) {
+                const cleanNext = cleanTextForSpeech(rawNext.replace('[انتهت جميع مواضيع المادة]', ''));
+                const ttsData = await callTTS(cleanNext);
+                podcastAudioCache[nextIdx] = pcmBase64ToWavUrl(ttsData.audioBase64, ttsData.mimeType);
+            }
+        } catch (e) {
+            console.log("Preload skipped:", e.message);
+        } finally {
+            isPreloadingNextPodcast = false;
         }
     }
 
@@ -1830,6 +1869,9 @@
             await audio.play();
             isPodcastPlaying = true;
             updatePodcastUI(true, `🎧 جاري تشغيل الحلقة #${idx + 1} (يعمل في الخلفية)`);
+
+            // تجهيز الحلقة التالية وصوتها في الخلفية فور بدء التشغيل
+            preloadNextPodcastEpisode();
         } catch (err) {
             loader.style.display = 'block';
             loader.innerText = '❌ ' + err.message;
